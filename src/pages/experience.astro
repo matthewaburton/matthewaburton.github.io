@@ -14,7 +14,7 @@ const sameSpan = (p: { from: string; to: string }, r: { from: string; to: string
 ---
 
 <Base title={`${title} – Matt Burton`} nav={[]}>
-  <section class="row section hero">
+  <section class="row section baseline hero">
     <div class="col-margin label">work</div>
     <div class="col-main">
       <h1 class="title">{title}</h1>
@@ -23,7 +23,7 @@ const sameSpan = (p: { from: string; to: string }, r: { from: string; to: string
   </section>
 
   {entries.map(role => (
-    <article id={role.id} class="row section role">
+    <article id={role.id} class="row section baseline role">
       <div class="col-margin dates meta">
         <span>{formatMonth(role.from)} –</span> <span>{formatMonth(role.to)}</span>
       </div>
@@ -70,13 +70,6 @@ const sameSpan = (p: { from: string; to: string }, r: { from: string; to: string
     font-size: var(--text-heading);
     font-weight: var(--weight-medium);
     line-height: var(--leading-heading);
-  }
-
-  /* The margin's text sits on the main column's first baseline. At phone width the two
-     wrap onto separate lines, where this changes nothing. */
-  .row > .col-margin,
-  .row > .col-main {
-    align-self: baseline;
   }
 
   /* Dates are metadata, in the secondary ink; each date stays on one line. */

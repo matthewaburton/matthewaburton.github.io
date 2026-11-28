@@ -63,7 +63,7 @@ test("the text is set in rows: each ## heading labels one, and a note's statemen
   const note = page("/notes/a-note/")
   const row = (label: string, statement: boolean) =>
     new RegExp(
-      `<div class="row text${statement ? " statement" : ""}"[^>]*>\\s*<h2 class="col-margin label" id="${label}"`,
+      `<div class="row baseline text${statement ? " statement" : ""}"[^>]*>\\s*<h2 class="col-margin label" id="${label}"`,
     )
   has(note, row("problem", true))
   has(note, row("therefore", true))

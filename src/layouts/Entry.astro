@@ -89,7 +89,7 @@ const shown = (url: string) =>
     </header>
 
     {rows.map(({ label, id, Content }) => (
-      <div class:list={["row", "text", { statement: isStatement(label) }]}>
+      <div class:list={["row", "baseline", "text", { statement: isStatement(label) }]}>
         {label === undefined ? (
           <div class="col-margin" />
         ) : (
@@ -102,7 +102,7 @@ const shown = (url: string) =>
       </div>
     ))}
 
-    <div class="row text">
+    <div class="row baseline text">
       <div class="col-margin"></div>
       <div class="col-main">
         <p class="back">
@@ -182,16 +182,11 @@ const shown = (url: string) =>
     overflow-wrap: anywhere;
   }
 
-  /* The text: a margin label sits on its row's first baseline. An empty column takes no
-     height (base.css). */
+  /* The text: baseline rows (base.css), so a margin label sits on its row's first line. An
+     empty column takes no height. */
   .text > :not(:empty) {
     padding-top: var(--space-3);
     padding-bottom: var(--space-3);
-  }
-
-  .text > .col-margin,
-  .text > .col-main {
-    align-self: baseline;
   }
 
   h2.col-margin {

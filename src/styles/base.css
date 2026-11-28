@@ -105,6 +105,32 @@ code,
   color: var(--color-ink2);
 }
 
+/* A baseline row: the margin's text sits on the main column's first baseline. At phone
+   width the two stack, where this changes nothing. Its main column no longer stretches to
+   the row's height, so the row draws the ruled line itself, where the column's own would
+   be; otherwise a taller aside would break the line. */
+.row.baseline {
+  position: relative;
+}
+
+.row.baseline > .col-margin,
+.row.baseline > .col-main {
+  align-self: baseline;
+}
+
+.row.baseline > .col-main {
+  border-left-color: transparent;
+}
+
+.row.baseline::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--layout-margin);
+  border-left: var(--layout-line) solid var(--color-margin);
+}
+
 /* An empty margin or aside takes no height, so at phone width, where the columns stack,
    it adds no space above or below the main column. */
 .col-margin:empty,
