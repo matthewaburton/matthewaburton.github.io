@@ -74,33 +74,36 @@ The order reflects two principles:
 
 Recorded so they are not reopened by accident. Dates are when Matt decided.
 
-| Decision                                                                                                             | Date       |
-| -------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Shape: calling card, then writing, then workbench, in that order; every reader                                       | 2026-11-26 |
-| Root site lives in `matthewaburton.github.io`; the profile repository stays the profile README                       | 2026-11-26 |
-| Reuse Critical Rhino's release process, not its site template                                                        | 2026-11-26 |
-| Carry the résumé's content rules over nearly verbatim                                                                | 2026-11-26 |
-| Domain: `mattburton.dev`                                                                                             | 2026-11-27 |
-| Experience comes from the résumé repository's JSON export, rendered in the site's own design                         | 2026-11-27 |
-| No phone, no email, no PDF résumé; contact through LinkedIn and GitHub                                               | 2026-11-27 |
-| Design: Notebook direction; EB Garamond and Red Hat Mono; Critical Rhino cream                                       | 2026-11-27 |
-| The four borrowed devices, made Matt's own (see `docs/design.md`)                                                    | 2026-11-27 |
-| Numbers in writing order, permanent, never reused                                                                    | 2026-11-27 |
-| Readable addresses (`/notes/<slug>/`) that never change                                                              | 2026-11-27 |
-| Confidence is a word: _settled_, _holding_, _open_                                                                   | 2026-11-27 |
-| Formal register for every label and line of copy                                                                     | 2026-11-27 |
-| Planning documents live here, written clean; private specifics stay in `.private/`                                   | 2026-11-27 |
-| Static site generator: Astro, accepted in principle ([ADR 0001](decisions/0001-static-site-generator.md))            | 2026-11-27 |
-| Analytics: Google Search Console and GoatCounter, with no cookies and no consent banner; no Google Analytics         | 2026-11-27 |
-| Runtime: Node 24 and npm, matching the résumé repository                                                             | 2026-11-27 |
-| Fonts: self-hosted, subset EB Garamond and Red Hat Mono (both SIL OFL 1.1, no Reserved Font Name)                    | 2026-11-27 |
-| Deny list: the site's own, in `.private/`, seeded from the résumé repository's                                       | 2026-11-27 |
-| Licenses: MIT for code, CC BY 4.0 for writing                                                                        | 2026-11-27 |
-| Home page opening and headline, "I build teams, and I build with them." ([text in Phase 1](phase-1-calling-card.md)) | 2026-11-27 |
+| Decision                                                                                                                                  | Date       |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Shape: calling card, then writing, then workbench, in that order; every reader                                                            | 2026-11-26 |
+| Root site lives in `matthewaburton.github.io`; the profile repository stays the profile README                                            | 2026-11-26 |
+| Reuse Critical Rhino's release process, not its site template                                                                             | 2026-11-26 |
+| Carry the résumé's content rules over nearly verbatim                                                                                     | 2026-11-26 |
+| Domain: `mattburton.dev`                                                                                                                  | 2026-11-27 |
+| Experience comes from the résumé repository's JSON export, rendered in the site's own design                                              | 2026-11-27 |
+| No phone, no email, no PDF résumé; contact through LinkedIn and GitHub                                                                    | 2026-11-27 |
+| Design: Notebook direction; EB Garamond and Red Hat Mono; Critical Rhino cream                                                            | 2026-11-27 |
+| The four borrowed devices, made Matt's own (see `docs/design.md`)                                                                         | 2026-11-27 |
+| Numbers in writing order, permanent, never reused                                                                                         | 2026-11-27 |
+| Readable addresses (`/notes/<slug>/`) that never change                                                                                   | 2026-11-27 |
+| Confidence is a word: _settled_, _holding_, _open_                                                                                        | 2026-11-27 |
+| Formal register for every label and line of copy                                                                                          | 2026-11-27 |
+| Planning documents live here, written clean; private specifics stay in `.private/`                                                        | 2026-11-27 |
+| Static site generator: Astro, accepted in principle ([ADR 0001](decisions/0001-static-site-generator.md))                                 | 2026-11-27 |
+| Analytics: Google Search Console and GoatCounter, with no cookies and no consent banner; no Google Analytics                              | 2026-11-27 |
+| Runtime: Node 24 and npm, matching the résumé repository                                                                                  | 2026-11-27 |
+| Fonts: self-hosted, subset EB Garamond and Red Hat Mono (both SIL OFL 1.1, no Reserved Font Name)                                         | 2026-11-27 |
+| Deny list: the site's own, in `.private/`, seeded from the résumé repository's                                                            | 2026-11-27 |
+| Licenses: MIT for code, CC BY 4.0 for writing                                                                                             | 2026-11-27 |
+| Home page opening and headline, "I build teams, and I build with them." ([text in Phase 1](phase-1-calling-card.md))                      | 2026-11-27 |
+| Projects at launch: Critical Rhino, typograms, xmind-mcp, golem, sheets-mcp, trello-mcp, logging, agent-skills, predictioneers-game-skill | 2026-11-28 |
+| Experience omits the export's Open Source section; the project pages cover open-source work                                               | 2026-11-28 |
+| GoatCounter's script is served from the site; its counter is the only outside address a page contacts                                     | 2026-11-28 |
 
 ## Open questions
 
-- Which projects get a page at launch beyond the four in the mockups? (Phase 1.)
+None at the moment.
 
 ## Depends on Matt, outside this repository
 

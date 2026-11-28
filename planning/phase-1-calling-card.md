@@ -121,8 +121,8 @@ page's front matter.
     one "title from to" line per position, joined by newlines.
 - The export carries no summary paragraph. The home page opening is the site's summary, and
   the résumé's summary stays worded for résumé readers.
-- Phase 1 decides whether Experience shows the export's Open Source entries or the Projects
-  pages cover them. If Projects covers them, the `site` profile drops them.
+- The project pages cover open-source work, so Experience doesn't repeat it: the `site`
+  profile drops the export's Open Source entries (Matt, 2026-11-28).
 - The JSON carries two inline forms (`` `code` `` and `[text](url)`); the renderer parses
   exactly those and nothing else.
 - The export never contains contact details, and the site adds none.
@@ -135,9 +135,11 @@ page's front matter.
 
 ## Projects at launch
 
-The mockups show Critical Rhino, typograms, xmind-mcp and golem. Candidates beyond those:
-trello-mcp, sheets-mcp, logging, nmea, agent-skills, predictioneers-game-skill. Matt decides
-the set. Private projects (Kerando, Mundology) appear in the lab, described, without links.
+Matt chose the set on 2026-11-28: Critical Rhino, typograms, xmind-mcp, golem, sheets-mcp,
+trello-mcp, logging, agent-skills and predictioneers-game-skill, each with its own page and a
+link to its public repository. Private projects (Kerando, Mundology) appear in the lab,
+described, without links. [The implementation plan](phase-1-implementation.md) gives the
+build order.
 
 ## Launch checklist
 
@@ -148,7 +150,8 @@ the set. Private projects (Kerando, Mundology) appear in the lab, described, wit
    verified on the account). Point DNS at GitHub Pages: apex records plus a `www` record.
    Enforce HTTPS (required for `.dev`).
 4. Verify `mattburton.dev` in Google Search Console as a Domain property (a DNS TXT record).
-   It covers every path, Critical Rhino's included. Create the GoatCounter site.
+   It covers every path, Critical Rhino's included. Create the GoatCounter site; its script
+   is served from this site, so the counter is the only outside address a page contacts.
 5. Run `make addresses:record` and commit the record with the release. Turn on the deploy
    job, tag v1.0.0 with release notes, and push. Confirm that GoatCounter receives counts.
 6. **Critical Rhino moves with it** to `mattburton.dev/critical-rhino/`; GitHub forwards the
