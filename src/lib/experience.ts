@@ -14,12 +14,23 @@ import { z } from "astro/zod"
 export const SCHEMA_VERSION = 2
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "an id is lowercase-kebab-case")
-const month = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "a month is YYYY-MM")
+export const month = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "a month is YYYY-MM")
 const until = z.union([month, z.literal("present")])
 const words = z.string().min(1)
 const bulletId = z.string().regex(/^[a-z0-9-]+\.[a-z0-9-]+$/, "a bullet id is entry.bullet")
 
 const bullet = z.strictObject({ id: bulletId, text: words })
+
+/**
+ * A citation of the export, in copy that rests on it: a bullet's id, or an entry's for its
+ * titles and dates, then the fingerprint of the wording the copy was written against.
+ */
+export const citation = z
+  .string()
+  .regex(
+    /^[a-z0-9-]+(?:\.[a-z0-9-]+)?@[0-9a-f]{8}$/,
+    "a citation is id@fingerprint: org.bullet@0123abcd for a bullet, org@0123abcd for an entry's titles and dates",
+  )
 
 const position = z.strictObject({ title: words, from: month, to: until })
 

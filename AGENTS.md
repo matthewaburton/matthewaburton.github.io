@@ -27,21 +27,24 @@ tsconfig.json         TypeScript, in strict mode
 eslint.config.js      ESLint's rules; .prettierrc and .prettierignore for Prettier
 src/pages/            one file per page; notes/ and projects/ hold the entry pages and
                       the Writing index, and [number].astro the short addresses
-src/content/entries/  the numbered entries, one Markdown file each (content.config.ts)
+src/content/          the copy, loaded by content.config.ts: entries/ holds the numbered
+                      entries, one Markdown file each; home.md the home page's opening;
+                      now.md current work, once it is written
 src/data/             published.json: every entry number and address ever published;
                       experience.json: the résumé export, as make experience:import copies it
 src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
-src/lib/              shared code: entries.ts and experience.ts hold the rules,
+src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
                       collection.ts reads the entries for pages, version.ts reads VERSION
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
-src/components/       components (ThemeSwitch.astro; CrossRef.astro; Inline.astro renders
-                      the export's markup)
+src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
+                      Inline.astro renders the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
 tests/                unit tests and fixtures for the checks (make test); fixtures/entries/
-                      holds the entries of the fixture site (make fixtures:preview)
+                      and fixtures/now.md hold the fixture site's entries and current work
+                      (make fixtures:preview)
 planning/roadmap.md   the plan: principles, phases, decisions, open questions
 planning/phase-*.md   one document per phase
 planning/decisions/   architecture decision records
@@ -154,6 +157,17 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 - Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
   Changing one is a minor release, and the notes say why.
 
+## The home page
+
+- The opening is `src/content/home.md`: its `title`, `lede` and `cites` in front matter,
+  its paragraphs in the body. It is used as written; the phase 1 document gives the rules
+  an edit to it keeps to.
+- Current work is `src/content/now.md`: `updated`, the month it was last brought up to
+  date (`YYYY-MM`), and `items`, each a `state` (`active`, `on hold` or `released`) and one
+  line of `text`. Until the file exists, the home page leaves the section out.
+- The rest is drawn from the entries, leaving out withdrawn ones, and from the export's most
+  recent roles. A section with nothing in it is left out.
+
 ## Experience
 
 - `src/data/experience.json` is the résumé export's `site` profile, which the Experience
@@ -164,7 +178,8 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   also refuses a draft, an unknown `schemaVersion`, any section or field the site doesn't
   render, contact details, a deny-list term and a banned phrase, and copies nothing. The
   build holds the committed copy to the same rules.
-- An entry's `cites` lists the export's bullets it rests on, as `id@fingerprint`
+- The `cites` of an entry, or of the opening, lists the export's bullets it rests on, as
+  `id@fingerprint`
   (`org.bullet@0123abcd`; `org@0123abcd` cites an entry's titles and dates). On import and
   on every build, a cited bullet that is gone or reworded fails, naming the copy, the
   bullet and its new fingerprint. Content rule 4 says when a citation may change.
@@ -204,8 +219,8 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
     `make fmt` formats everything.
   - `make test`: the unit tests, which hold the fixtures for the entry and address rules,
     the résumé export's rules and the import. They also build the fixture site, every kind
-    of entry from `tests/fixtures/entries/`, and check its pages, cross-references, index
-    and short addresses.
+    of entry from `tests/fixtures/entries/`, and check its pages, cross-references, index,
+    short addresses and home page.
   - `make tokens:check`: colors come only from `src/styles/tokens.ts`, every token is used,
     every `var()` names a token, and the tables in `docs/design.md` match the tokens file.
   - `make contrast:check`: every color pair declared in the tokens file's `contrast` meets

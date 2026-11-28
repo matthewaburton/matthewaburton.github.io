@@ -22,7 +22,8 @@ Labels follow the formal register: "Current work" and "Projects", not "What I'm 
 
 It leads with what Matt has built and the teams he has led, never with a vendor (AGENTS.md,
 content rule 11). Every fact in it comes from the résumé export; see "Experience data" for
-what the `site` profile must carry first. Use it as written.
+what the `site` profile must carry first. Use it as written. The page renders it from
+`src/content/home.md`, where any later edit is made; the text here stays as approved.
 
 Any later edit to the experience paragraph (the fourth) keeps to the rules it was written
 under:
@@ -63,17 +64,9 @@ under:
 > one named function, and a way for an agent to learn a business by interviewing the people
 > who build its software.
 
-**Citations.** These are the `site` bullets the opening rests on, as `id@fingerprint` from the
-wording Matt approved (see "Drift check" under "Experience data"). Phase 1 moves them into the
-page's front matter.
-
-- The third paragraph (the problems): `amti.aes-tactical@962a543b`,
-  `aterrasys.street-view-darpa@277c8338`, `venerable.ops-pipelines@9840f148`.
-- The fourth paragraph (experience): `usmc.service-summary@2c061640`,
-  `vs-networks.system-scope@ea5fae24`, `vs-networks.app-platform@3f3829a2`,
-  `syzygy.org-disciplines@458e7a31`, `syzygy.track-capacity@9ada0ebe`,
-  `versatile-credit.version-consolidation-fleet@3f81e0ad`, `tgs.team@426561f9`,
-  `tgs.wrote@24564c7f`, `tgs.engine@64264495`, `tgs.focus@fd8baa68`.
+**Citations.** The `site` bullets the opening rests on, as `id@fingerprint` from the wording
+Matt approved (see "Drift check" under "Experience data"), are in the front matter of
+`src/content/home.md`, where the drift check reads them.
 
 ## Entries and numbering
 
@@ -106,8 +99,7 @@ page's front matter.
   outlive the bullet it cites: a bullet is reworded in the résumé, the export changes, and
   the copy still says the old thing. So each piece of such copy records the `site` bullets
   it cites as `id@fingerprint`, taken from the wording Matt approved it against. Notes and
-  pages keep this in front matter; the opening's citations sit beside its text here until
-  Phase 1 moves them into the page.
+  pages keep this in front matter, and so does the opening (`src/content/home.md`).
   - The fingerprint is the first 8 hex digits of SHA-256 over the UTF-8 bytes of the
     bullet's `text`, exactly as `profile.json` carries it (inline markup included, nothing
     trimmed or normalized). The résumé repository uses the same scheme, so a fingerprint

@@ -1,16 +1,18 @@
-// The content collections. So far there is one: the numbered entries (src/lib/entries.ts).
+// The content collections: the numbered entries (src/lib/entries.ts), and the home page's
+// opening and current work (src/lib/home.ts).
 //
-// Its loader also holds the copy to the résumé export (src/lib/experience.ts): the
-// committed export must pass the same rules as on import, and every citation must match it
-// (the drift check). The loader runs on every build, sync and type check, so either
-// failure stops them.
+// The loaders of the entries and the opening also hold the copy to the résumé export
+// (src/lib/experience.ts): the committed export must pass the same rules as on import, and
+// every citation must match it (the drift check). The loaders run on every build, sync and
+// type check, so either failure stops them.
 //
 // Every build also writes the entries it loaded, by number and id, to build/entries.json,
 // for make addresses:record (scripts/record-addresses.ts).
 //
 // With SITE_FIXTURES=1 (make fixtures:preview, and the tests), the entries come from
-// tests/fixtures/entries/ and are held to tests/fixtures/published.json instead, and the
-// list goes to build/fixtures/. astro.config.mjs builds that site apart from this one.
+// tests/fixtures/entries/ and are held to tests/fixtures/published.json instead, the list
+// goes to build/fixtures/, and current work comes from tests/fixtures/now.md. The opening is
+// the real one either way. astro.config.mjs builds that site apart from this one.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { defineCollection } from "astro:content"
@@ -25,12 +27,14 @@ import {
   type Published,
   type Written,
 } from "./lib/entries.ts"
-import { checkCitations, loadExperience } from "./lib/experience.ts"
+import { checkCitations, loadExperience, type Citing } from "./lib/experience.ts"
+import { nowSchema, openingSchema } from "./lib/home.ts"
 
 const FIXTURES = process.env.SITE_FIXTURES === "1"
 const BASE = FIXTURES ? "./tests/fixtures/entries" : "./src/content/entries"
 const RECORD = FIXTURES ? "tests/fixtures/published.json" : "src/data/published.json"
 const LIST = FIXTURES ? "build/fixtures/" : "build/"
+const NOW = FIXTURES ? "./tests/fixtures" : "./src/content"
 const files = glob({ pattern: "**/*.md", base: BASE })
 
 const hasEntries = () =>
@@ -48,11 +52,16 @@ const fail = (heading: string, problems: string[]): never => {
   throw new Error(`${heading}:\n${problems.map(p => `  ${p}`).join("\n")}`)
 }
 
+/** The drift check, run against the committed export once it passes the import rules. */
+function checkDrift(citing: Citing[]) {
+  const drift = checkCitations(loadExperience(experienceData), citing)
+  if (drift.length > 0) fail("The copy no longer matches the résumé export it cites", drift)
+}
+
 const entries = defineCollection({
   loader: {
     name: "entries",
     async load(context) {
-      const experience = loadExperience(experienceData)
       // Before the first entry is written there is nothing to load.
       if (!hasEntries()) {
         context.store.clear()
@@ -71,13 +80,41 @@ const entries = defineCollection({
       ) as Published
       const problems = [...checkEntries(all, published), ...checkText(all)]
       if (problems.length > 0) fail("The entries break the rules", problems)
-      const citing = all.map(e => ({ copy: `entry ${e.number} (${e.id})`, cites: e.cites }))
-      const drift = checkCitations(experience, citing)
-      if (drift.length > 0) fail("The copy no longer matches the résumé export it cites", drift)
+      checkDrift(all.map(e => ({ copy: `entry ${e.number} (${e.id})`, cites: e.cites })))
       writeList(context.config.root, all)
     },
   },
   schema: entrySchema,
 })
 
-export const collections = { entries }
+const opening = glob({ pattern: "home.md", base: "./src/content" })
+
+const home = defineCollection({
+  loader: {
+    name: "home",
+    async load(context) {
+      await opening.load(context)
+      const stored = context.store.get("home")
+      if (!stored) return fail("The home page has no opening", ["write src/content/home.md"])
+      const { cites } = stored.data as { cites: string[] }
+      checkDrift([{ copy: "the home page opening (src/content/home.md)", cites }])
+    },
+  },
+  schema: openingSchema,
+})
+
+const currentWork = glob({ pattern: "now.md", base: NOW })
+
+const now = defineCollection({
+  loader: {
+    name: "now",
+    async load(context) {
+      // Until current work is written, the home page leaves it out.
+      if (!existsSync(new URL(`${NOW}/now.md`, context.config.root))) return context.store.clear()
+      await currentWork.load(context)
+    },
+  },
+  schema: nowSchema,
+})
+
+export const collections = { entries, home, now }

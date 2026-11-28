@@ -1,157 +1,176 @@
 ---
+import { getEntry, render } from "astro:content"
 import Base from "../layouts/Base.astro"
+import ConfidenceLegend from "../components/ConfidenceLegend.astro"
+import CrossRef from "../components/CrossRef.astro"
+import experienceData from "../data/experience.json"
+import { allEntries } from "../lib/collection.ts"
+import { addressOf } from "../lib/entries.ts"
+import { formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
 
-// A specimen of the design tokens, standing in for the home page until the launch. It
-// holds no real content: every line describes what it shows.
+// The home page (docs/design.md, The home page): the opening and the profiles it points to,
+// then current work, the notes, the projects and the lab in summary, and the most recent
+// roles. A section with nothing in it is left out. The colophon closes every page
+// (Base.astro).
 
-const nav = [
-  { href: "#type", label: "Type" },
-  { href: "#entries", label: "Entries" },
-  { href: "#figure", label: "Figure" },
+const opening = await getEntry("home", "home")
+if (!opening) throw new Error("src/content/home.md is missing")
+const { Content: Opening } = await render(opening)
+const now = await getEntry("now", "now")
+
+const experience = loadExperience(experienceData)
+const roles = rolesOf(experience)
+/** How many of the most recent roles the summary lists; the Experience page has them all. */
+const RECENT = 4
+/** A profile's name as the opening shows it, after the export's id. */
+const NAMES: Record<string, string> = { linkedin: "LinkedIn", github: "GitHub" }
+
+const entries = await allEntries()
+const byNumber = new Map(entries.map(e => [e.number, e]))
+const current = entries.filter(e => !e.withdrawn)
+const groups = [
+  { kind: "note", id: "notes", label: "writing", heading: "Notes" },
+  { kind: "project", id: "projects", label: "projects", heading: "Projects" },
+  { kind: "lab", id: "lab", label: "lab", heading: "In development" },
 ]
+  .map(group => ({ ...group, entries: current.filter(e => e.kind === group.kind) }))
+  .filter(group => group.entries.length > 0)
+// The confidence words are explained beside the first group that shows them.
+const legendBeside = groups.find(group => group.kind !== "project")
 
-type Confidence = "settled" | "holding" | "open"
-
-const entries: {
-  number: number
-  confidence: Confidence
-  title: string
-  summary: string
-  refs: number[]
-  aside?: string
-}[] = [
-  {
-    number: 1,
-    confidence: "settled",
-    title: "A first placeholder entry",
-    summary: "A summary says what the entry argues, in a sentence or two.",
-    refs: [2],
-    aside: "Settled: tested, stated without reservation.",
-  },
-  {
-    number: 2,
-    confidence: "holding",
-    title: "A second placeholder entry",
-    summary: "Cross-references give the other entry's title and its number in parentheses.",
-    refs: [1, 3],
-    aside: "Holding: supported so far, still under test.",
-  },
-  {
-    number: 3,
-    confidence: "open",
-    title: "A third placeholder entry",
-    summary: "Numbers are given in writing order and never reused.",
-    refs: [2],
-    aside: "Open: a working position, not yet resolved.",
-  },
-]
-
-const titleOf = (n: number) => entries.find(e => e.number === n)?.title ?? ""
+const stateClass = (state: string) => state.replaceAll(" ", "-")
 ---
 
-<Base title="Matt Burton" nav={nav}>
-  <section id="type" class="row section hero">
-    <div class="col-margin label">type</div>
+<Base title="Matt Burton" nav={[]}>
+  <section class="row section baseline opening" aria-labelledby="opening">
+    <div class="col-margin label">about</div>
     <div class="col-main">
-      <h1 class="title">A specimen of the design tokens</h1>
-      <p class="lede">
-        Every color, size and measure the design defines appears on this page. It stands in until
-        the launch.
-      </p>
+      <h1 class="title" id="opening">
+        {opening.data.title}
+      </h1>
+      <p class="lede">{opening.data.lede}</p>
       <div class="prose">
-        <p>
-          Body text is set in EB Garamond at the essay size, with <strong>a stronger weight</strong>
-          where a phrase needs one, <code>inline code</code> in Red Hat Mono on the second paper,
-          and <a href="#entries">a link</a> in blue.
-        </p>
-        <p>
-          Rows are divided by hairlines, and the main column sits behind the ruled margin line. At
-          phone width the margin moves above the main column and the line goes.
-        </p>
+        <Opening />
       </div>
-    </div>
-    <aside class="col-aside">
-      <span class="label holding">aside</span>
-      <br />
-      Asides sit to the right of the main column, in the secondary ink.
-    </aside>
-  </section>
-
-  <section id="entries" class="row section section-head">
-    <div class="col-margin label">entries</div>
-    <div class="col-main">
-      <h2 class="heading">Entries</h2>
-    </div>
-    <div class="col-aside"></div>
-  </section>
-
-  {entries.map(entry => (
-    <article id={`entry-${entry.number}`} class="row">
-      <div class="col-margin">
-        <span class="number">{entry.number}</span>
-        <span class={`label confidence ${entry.confidence}`}>{entry.confidence}</span>
-      </div>
-      <div class="col-main">
-        <h3 class="heading entry-title">
-          <a href={`#entry-${entry.number}`}>{entry.title}</a>
-        </h3>
-        <p class="summary">{entry.summary}</p>
-        <p class="refs">
-          →{" "}
-          {entry.refs.map((n, i) => (
+      {experience.headerLinks.length > 0 && (
+        <p class="label profiles">
+          {experience.headerLinks.map((link, i) => (
             <>
               {i > 0 && " · "}
-              <a href={`#entry-${n}`}>
-                {titleOf(n)} ({n})
-              </a>
+              <a href={link.url} set:text={NAMES[link.id] ?? link.title} />
             </>
           ))}
         </p>
-      </div>
-      <aside class="col-aside">{entry.aside}</aside>
-    </article>
-  ))}
-
-  <section class="row section">
-    <div class="col-margin">
-      <span class="number number-page">4</span>
-      <span class="label confidence settled">settled</span>
+      )}
     </div>
-    <div class="col-main">
-      <p class="label">note</p>
-      <p class="summary">On an entry's own page, its number is set at the larger size.</p>
-      <p class="refs">
-        <span class="label">Confidence:</span> <span class="label settled">settled</span>. One
-        sentence says why.
-      </p>
-    </div>
-    <div class="col-aside"></div>
+    <div class="col-aside" />
   </section>
 
-  <section id="figure" class="row section">
-    <div class="col-margin label">figure</div>
-    <figure class="col-main figure">
-      <div class="panel">
-        <pre class="code"><code><span class="code-comment">// Each token is set once, in tokens.ts.</span>
-const steps: <span class="code-type">number</span> = <span class="code-number">11</span>;
-const face: <span class="code-type">string</span> = <span class="code-string">"EB Garamond"</span>;</code></pre>
+  {now && (
+    <section id="now" class="row section baseline group" aria-labelledby="now-heading">
+      <div class="col-margin">
+        <span class="label">now</span>
+        <span class="meta updated">{formatMonth(now.data.updated)}</span>
       </div>
-      <figcaption>
-        A caption says what to notice: here, the four code tones on the code ground.
-      </figcaption>
-    </figure>
-    <div class="col-aside"></div>
+      <div class="col-main">
+        <h2 class="heading" id="now-heading">
+          Current work
+        </h2>
+        <ul class="items">
+          {now.data.items.map(item => (
+            <li>
+              <span class={`tag ${stateClass(item.state)}`}>{item.state}</span> {item.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="col-aside" />
+    </section>
+  )}
+
+  {groups.map((group, i) => (
+    <section id={group.id} aria-labelledby={`${group.id}-heading`}>
+      <div class="row section baseline group">
+        <div class="col-margin label">{group.label}</div>
+        <div class="col-main">
+          <h2 class="heading" id={`${group.id}-heading`}>
+            {group.heading}
+          </h2>
+          {i === 0 && (
+            <p class="more">
+              <a href="/notes/">All entries →</a>
+            </p>
+          )}
+        </div>
+        {group === legendBeside ? (
+          <aside class="col-aside">
+            <ConfidenceLegend />
+          </aside>
+        ) : (
+          <div class="col-aside" />
+        )}
+      </div>
+      {group.entries.map(entry => {
+        const address = addressOf(entry)
+        const refs = entry.connects.flatMap(n => byNumber.get(n) ?? [])
+        return (
+          <article class="row baseline entry">
+            <div class="col-margin">
+              <span class="number">{entry.number}</span>
+              {entry.kind !== "project" && (
+                <span class={`label confidence ${entry.confidence}`}>{entry.confidence}</span>
+              )}
+            </div>
+            <div class="col-main">
+              <h3 class="entry-title">
+                {address ? <a href={address}>{entry.title}</a> : entry.title}
+              </h3>
+              <p class="summary">{entry.summary}</p>
+              {refs.length > 0 && (
+                <p class="refs">
+                  →{" "}
+                  {refs.map((target, j) => (
+                    <>
+                      {j > 0 && " · "}
+                      <CrossRef entry={target} />
+                    </>
+                  ))}
+                </p>
+              )}
+            </div>
+            <div class="col-aside" />
+          </article>
+        )
+      })}
+    </section>
+  ))}
+
+  <section id="experience" class="row section baseline group" aria-labelledby="work-heading">
+    <div class="col-margin label">work</div>
+    <div class="col-main">
+      <h2 class="heading" id="work-heading">
+        {roles.title}
+      </h2>
+      <ul class="roles">
+        {roles.entries.slice(0, RECENT).map(role => (
+          <li>
+            {role.positions[0]!.title} <span class="organization">· {role.organization}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="more">
+        <a href="/experience/">{roles.title}, in full →</a>
+      </p>
+    </div>
+    <div class="col-aside" />
   </section>
 </Base>
 
 <style>
-  .hero .col-main {
+  /* The opening, with room around it. */
+  .opening .col-main {
     padding-top: var(--space-7);
     padding-bottom: var(--space-7);
-  }
-
-  .section-head .col-main {
-    padding-top: var(--space-6);
   }
 
   .title {
@@ -172,18 +191,94 @@ const face: <span class="code-type">string</span> = <span class="code-string">"E
     color: var(--color-ink2);
   }
 
-  .prose p {
+  .prose :global(p) {
     margin: 0 0 var(--space-4);
     max-width: var(--measure-body);
   }
 
-  .prose code {
-    padding: 0 var(--space-1);
-    background: var(--color-paper2);
-    font-size: 0.78em;
+  .prose :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .profiles {
+    margin: var(--space-5) 0 0;
+  }
+
+  /* A group opens with a heading, set below the hairline. */
+  .group .col-main {
+    padding-top: var(--space-6);
   }
 
   .heading {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-heading);
+  }
+
+  .more {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-label);
+  }
+
+  .updated {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
+  /* Current work, each line marked with its state; and the most recent roles. */
+  .items,
+  .roles {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  .items li + li,
+  .roles li + li {
+    margin-top: var(--space-2);
+  }
+
+  .tag {
+    padding: 0 var(--space-2);
+    border: var(--layout-hairline) solid currentColor;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    white-space: nowrap;
+  }
+
+  .active {
+    color: var(--color-green);
+  }
+
+  .on-hold {
+    color: var(--color-blue);
+  }
+
+  .released {
+    color: var(--color-ink2);
+  }
+
+  .organization {
+    color: var(--color-ink2);
+  }
+
+  /* An entry in summary: its number and confidence in the margin; its title, summary and
+     cross-references in the main column. */
+  .number {
+    display: block;
+    font-size: var(--text-number);
+    line-height: var(--leading-tight);
+  }
+
+  .confidence {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
+  .entry-title {
     margin: 0;
     font-size: var(--text-heading);
     font-weight: var(--weight-medium);
@@ -195,31 +290,8 @@ const face: <span class="code-type">string</span> = <span class="code-string">"E
     text-decoration: none;
   }
 
-  .number {
-    display: block;
-    font-size: var(--text-number);
-    line-height: var(--leading-tight);
-  }
-
-  .number-page {
-    font-size: var(--text-number-page);
-  }
-
-  .confidence {
-    display: block;
-    margin-top: var(--space-2);
-  }
-
-  .settled {
-    color: var(--color-green);
-  }
-
-  .holding {
-    color: var(--color-blue);
-  }
-
-  .open {
-    color: var(--color-ink2);
+  .entry-title a:hover {
+    text-decoration: underline;
   }
 
   .summary {
@@ -233,52 +305,6 @@ const face: <span class="code-type">string</span> = <span class="code-string">"E
     margin: var(--space-2) 0 0;
     font-size: var(--text-label);
     font-style: italic;
-    color: var(--color-ink2);
-  }
-
-  .col-main > .label {
-    margin: 0;
-    color: var(--color-accent);
-  }
-
-  .figure {
-    margin: 0;
-  }
-
-  .panel {
-    padding: var(--space-5);
-    background: var(--color-paper2);
-    border: var(--layout-hairline) solid var(--color-rule);
-  }
-
-  .code {
-    margin: 0;
-    padding: var(--space-4) var(--space-5);
-    overflow-x: auto;
-    background: var(--color-code-bg);
-    color: var(--color-code-text);
-    font-size: var(--text-aside);
-  }
-
-  .code-comment {
-    color: var(--color-code-comment);
-  }
-
-  .code-type {
-    color: var(--color-code-type);
-  }
-
-  .code-string {
-    color: var(--color-code-string);
-  }
-
-  .code-number {
-    color: var(--color-code-number);
-  }
-
-  figcaption {
-    margin-top: var(--space-3);
-    font-size: var(--text-aside);
     color: var(--color-ink2);
   }
 </style>

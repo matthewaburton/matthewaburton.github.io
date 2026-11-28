@@ -1,0 +1,23 @@
+---
+import { CONFIDENCE } from "../lib/entries.ts"
+
+// What each confidence word means (docs/design.md, Entries), one line each, for an aside.
+
+const MEANING: Record<(typeof CONFIDENCE)[number], string> = {
+  settled: "tested, stated without reservation",
+  holding: "supported so far, still under test",
+  open: "a working position, not yet resolved",
+}
+---
+
+{CONFIDENCE.map(word => (
+  <p class="meaning">
+    <span class={`label ${word}`}>{word}</span>: {MEANING[word]}
+  </p>
+))}
+
+<style>
+  .meaning {
+    margin: 0;
+  }
+</style>

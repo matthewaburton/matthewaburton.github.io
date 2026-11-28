@@ -1,8 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro"
+import ConfidenceLegend from "../../components/ConfidenceLegend.astro"
 import CrossRef from "../../components/CrossRef.astro"
 import { allEntries } from "../../lib/collection.ts"
-import { addressOf, CONFIDENCE } from "../../lib/entries.ts"
+import { addressOf } from "../../lib/entries.ts"
 
 // The Writing index: every entry in writing order (docs/design.md, Entries). Without
 // JavaScript it is a complete list. With it, the list can be filtered by kind, and
@@ -12,11 +13,6 @@ import { addressOf, CONFIDENCE } from "../../lib/entries.ts"
 const entries = await allEntries()
 const byNumber = new Map(entries.map(e => [e.number, e]))
 
-const MEANING: Record<(typeof CONFIDENCE)[number], string> = {
-  settled: "tested, stated without reservation",
-  holding: "supported so far, still under test",
-  open: "a working position, not yet resolved",
-}
 const FILTERS = [
   { kind: "all", label: "All" },
   { kind: "note", label: "Notes" },
@@ -59,11 +55,7 @@ const FILTERS = [
       )}
     </div>
     <aside class="col-aside legend">
-      {CONFIDENCE.map(word => (
-        <p>
-          <span class={`label ${word}`}>{word}</span>: {MEANING[word]}
-        </p>
-      ))}
+      <ConfidenceLegend />
     </aside>
   </section>
 
@@ -265,10 +257,6 @@ const FILTERS = [
 
   /* Empty, it takes no room, and stays in place so its announcements are heard. */
   .status:empty {
-    margin: 0;
-  }
-
-  .legend p {
     margin: 0;
   }
 

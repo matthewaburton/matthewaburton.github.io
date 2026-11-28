@@ -1,7 +1,9 @@
-// The fixture site: the entries in tests/fixtures/entries/, built as the real site is built
-// (SITE_FIXTURES=1; see src/content.config.ts), then read back. Between them the fixtures
-// hold every kind of entry, cross-references in each place they appear, a withdrawn entry,
-// the index and the short addresses. make fixtures:preview serves the same site.
+// The fixture site: the entries in tests/fixtures/entries/ and the current work in
+// tests/fixtures/now.md, built as the real site is built (SITE_FIXTURES=1; see
+// src/content.config.ts), then read back. Between them the fixtures hold every kind of
+// entry, cross-references in each place they appear, a withdrawn entry, the index, the
+// short addresses and every section of the home page. make fixtures:preview serves the
+// same site.
 
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
@@ -13,6 +15,11 @@ import { before, test } from "node:test"
 const ROOT = join(import.meta.dirname, "..")
 const SITE = join(ROOT, "build", "fixtures", "dist")
 const RECORD = join(ROOT, "tests", "fixtures", "published.json")
+const OPENING = readFileSync(join(ROOT, "src", "content", "home.md"), "utf8")
+const EXPORT = JSON.parse(readFileSync(join(ROOT, "src", "data", "experience.json"), "utf8")) as {
+  headerLinks: { url: string }[]
+  sections: { entries: { organization: string; positions: { title: string }[] }[] }[]
+}
 
 before(() => {
   execFileSync("npx", ["astro", "build"], {
@@ -136,6 +143,88 @@ test("the index lists every entry in writing order, complete without JavaScript"
   has(index, /id="2" data-entry="2" data-kind="note" data-connects="1 3 5"/)
   has(index, /id="4" data-entry="4" data-kind="note" data-connects(?!=)/)
   has(index, /<em[^>]*>A Pattern Language<\/em>/)
+})
+
+/** The part of a page from the element with the given id to the next section or footer. */
+function part(html: string, id: string): string {
+  const start = html.indexOf(` id="${id}"`)
+  assert.ok(start >= 0, `the page has no #${id}`)
+  const rest = html.slice(start + 1)
+  const end = rest.search(/<section|<footer/)
+  return end < 0 ? rest : rest.slice(0, end)
+}
+
+/** Text as the built page carries it, and as a pattern that matches exactly that. */
+const html = (text: string) => text.replaceAll("&", "&amp;")
+const escaped = (text: string) => html(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+test("the home page opens with the opening as written, and the profiles it points to", () => {
+  const home = page("/")
+  const field = (name: string) => OPENING.match(new RegExp(`^${name}: (.+)$`, "m"))![1]!
+  has(
+    home,
+    new RegExp(`<h1 class="title" id="opening"[^>]*>\\s*${escaped(field("title"))}\\s*</h1>`),
+  )
+  has(home, new RegExp(`<p class="lede"[^>]*>${escaped(field("lede"))}</p>`))
+  // The body's three paragraphs, each by its opening words.
+  for (const words of [
+    "Many of the problems",
+    "After serving as a non-commissioned officer",
+    "When the tool I need",
+  ]) {
+    has(home, new RegExp(`<p>${words}`))
+  }
+  for (const { url } of EXPORT.headerLinks)
+    has(part(home, "opening"), new RegExp(`href="${escaped(url)}"`))
+  lacks(home, /specimen/i)
+})
+
+test("current work lists each line with its state, under the month it was brought up to date", () => {
+  const now = part(page("/"), "now")
+  has(now, /Nov 2026/)
+  has(now, /<span class="tag active"[^>]*>active<\/span> Current work lists/)
+  has(now, /<span class="tag on-hold"[^>]*>on hold<\/span>/)
+  has(now, /<span class="tag released"[^>]*>released<\/span>/)
+})
+
+test("the home page summarizes the notes, projects and lab in writing order, without the withdrawn", () => {
+  const home = page("/")
+  const order = ["now", "notes", "projects", "lab", "experience"].map(id =>
+    home.indexOf(` id="${id}"`),
+  )
+  assert.deepEqual(
+    [...order].sort((a, b) => a - b),
+    order,
+  )
+  const numbers = (id: string) =>
+    [...part(home, id).matchAll(/<span class="number"[^>]*>(\d+)</g)].map(m => m[1])
+  assert.deepEqual(numbers("notes"), ["2", "5"])
+  assert.deepEqual(numbers("projects"), ["1"])
+  assert.deepEqual(numbers("lab"), ["3"])
+  lacks(home, /A withdrawn note/)
+  // Notes and the lab carry confidence, explained once, beside the notes; projects don't.
+  has(part(home, "notes"), /<span class="label confidence settled"[^>]*>settled</)
+  lacks(part(home, "projects"), /confidence/)
+  has(part(home, "notes"), /tested, stated without reservation/)
+  lacks(part(home, "lab"), /tested, stated without reservation/)
+  // A lab entry is described, not linked; cross-references read as in the index.
+  has(part(home, "lab"), /<h3 class="entry-title"[^>]*>\s*A lab entry\s*<\/h3>/)
+  has(part(home, "projects"), /<a href="\/projects\/a-project\/"[^>]*>A project<\/a>/)
+  has(part(home, "notes"), /<a class="xref" href="\/notes\/#3"[^>]*>A lab entry \(3\)<\/a>/)
+  has(part(home, "notes"), /<a href="\/notes\/"[^>]*>All entries →<\/a>/)
+})
+
+test("the home page lists the most recent roles from the export, and links to them all", () => {
+  const work = part(page("/"), "experience")
+  const roles = EXPORT.sections[0]!.entries
+  const shown = [
+    ...work.matchAll(/<li[^>]*>\s*([^<]+?) <span class="organization"[^>]*>· ([^<]+)<\/span>/g),
+  ]
+  assert.deepEqual(
+    shown.map(m => [m[1], m[2]]),
+    roles.slice(0, 4).map(r => [html(r.positions[0]!.title), html(r.organization)]),
+  )
+  has(work, /<a href="\/experience\/"[^>]*>Experience, in full →<\/a>/)
 })
 
 test("the link and address checks pass on the fixture site, forwards included", () => {

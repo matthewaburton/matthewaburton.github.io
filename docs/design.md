@@ -11,6 +11,7 @@ here, change the rule here first, deliberately.
 - [Color](#color)
 - [Layout: the ruled margin](#layout-the-ruled-margin)
 - [Entries: numbers, confidence, cross-references](#entries-numbers-confidence-cross-references)
+- [The home page](#the-home-page)
 - [Notes](#notes)
 - [Figures](#figures)
 - [Register](#register)
@@ -116,7 +117,7 @@ was tried and rejected as too close to the book's cover. In the CSS, each color 
 | `ink2`   | `#5A534C` | `#ADA597` | Secondary text, cross-references, asides |
 | `accent` | `#A63C14` | `#F08B5E` | Numbers, margin labels                   |
 | `green`  | `#446902` | `#8DBB5A` | _settled_; active                        |
-| `blue`   | `#3F5A7E` | `#8EA8CC` | Links; _holding_; asides' labels         |
+| `blue`   | `#3F5A7E` | `#8EA8CC` | Links; _holding_; on hold; aside labels  |
 
 **Contrast, measured** (WCAG 2 formula). Every text token passes 4.5:1 on both surfaces it can
 land on, in both themes. The tokens file declares which colors land on which surfaces, and
@@ -223,6 +224,20 @@ Spacing, controls and motion:
   With it, the list filters by kind, and selecting a number highlights its row and every
   row it connects to, in either direction, on `paper2`; each highlighted row's aside names
   its state. A highlighted row gets no colored edge (see "Not in this design").
+
+## The home page
+
+- The opening comes first: its title, the italic lede and its paragraphs, with the LinkedIn
+  and GitHub profiles under them in small caps. `space-7` sets it apart.
+- Then, in summary: current work, the notes, the projects and the lab, each a group whose
+  heading is set `space-6` below the hairline, its label in the margin; then the most
+  recent roles, each as title and organization only, and a link to the Experience page. A
+  group with nothing in it is left out.
+- Current work marks each line with its state in Red Hat Mono, in a hairline box of the
+  state's color: _active_ in `green`, _on hold_ in `blue`, _released_ in `ink2`. The month
+  it was last brought up to date sits in the margin.
+- The confidence words are explained once, in the aside beside the first group that shows
+  them.
 
 ## Notes
 
