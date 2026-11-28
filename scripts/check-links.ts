@@ -1,21 +1,25 @@
 // make links:check: the built site's links and references, checked without the network.
 //
+//   node scripts/check-links.ts [site]   the built site to check; dist/ by default
+//
 // - Every internal link, stylesheet, script, image and CSS url() exists, and so does any
 //   #fragment it names. Internal links to pages end in a slash, like every address.
+// - A forward is a page like any other, and its destination (its meta refresh) is checked
+//   like a link, so a forward to nothing fails.
 // - Nothing loads from another site: no font, stylesheet, script or image. A plain <a> link
 //   to another site is fine; it is never fetched here.
 // - No mailto: or tel: links (content rule 8), and no javascript: links.
 
 import { existsSync, readFileSync, statSync } from "node:fs"
-import { join, relative, sep } from "node:path"
+import { join, relative, resolve, sep } from "node:path"
 import { decodeEntities, walk } from "./lib/html.ts"
 
 const ROOT = join(import.meta.dirname, "..")
-const DIST = join(ROOT, "dist")
+const DIST = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "dist")
 const SITE = "https://mattburton.dev"
 
 if (!existsSync(DIST)) {
-  console.error("links:check: dist/ not found; run make build first")
+  console.error(`links:check: ${relative(ROOT, DIST)}/ not found; run make build first`)
   process.exit(1)
 }
 
@@ -59,6 +63,7 @@ interface Reference {
 }
 
 const references: Reference[] = []
+const problems: string[] = []
 
 for (const page of pages) {
   const html = readFileSync(page, "utf8")
@@ -76,6 +81,16 @@ for (const page of pages) {
           : [value]
       for (const url of urls)
         references.push({ where: `${where} <${name} ${attr[1]}>`, url, loads: name !== "a", base })
+    }
+    if (name === "meta" && /\shttp-equiv\s*=\s*"refresh"/i.test(tag[2]!)) {
+      const content = /\scontent\s*=\s*"([^"]*)"/i.exec(tag[2]!)?.[1] ?? ""
+      const url = /^\s*\d+\s*;\s*url\s*=\s*(.+)$/i.exec(decodeEntities(content))?.[1]
+      if (url === undefined) {
+        references.push({ where: `${where} <meta refresh>`, url: "", loads: false, base })
+        problems.push(`${where}: a meta refresh without a destination; a forward names one`)
+      } else {
+        references.push({ where: `${where} <meta refresh>`, url: url.trim(), loads: false, base })
+      }
     }
     for (const style of tag[2]!.matchAll(/\sstyle\s*=\s*"([^"]*)"/gi)) {
       for (const url of cssUrls(decodeEntities(style[1]!))) {
@@ -101,7 +116,6 @@ function cssUrls(css: string): string[] {
   ]
 }
 
-const problems: string[] = []
 for (const ref of references) {
   const { url, where } = ref
   if (url === "" || url.startsWith("data:")) continue

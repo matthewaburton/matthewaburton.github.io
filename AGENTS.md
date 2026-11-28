@@ -25,18 +25,23 @@ package.json          dependencies, pinned exactly; package-lock.json locks them
 astro.config.mjs      Astro's settings
 tsconfig.json         TypeScript, in strict mode
 eslint.config.js      ESLint's rules; .prettierrc and .prettierignore for Prettier
-src/pages/            one file per page
+src/pages/            one file per page; notes/ and projects/ hold the entry pages and
+                      the Writing index, and [number].astro the short addresses
 src/content/entries/  the numbered entries, one Markdown file each (content.config.ts)
 src/data/             published.json: every entry number and address ever published;
                       experience.json: the résumé export, as make experience:import copies it
-src/layouts/          page layouts
-src/lib/              shared code (version.ts reads VERSION)
-src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css
-src/components/       components (ThemeSwitch.astro; Inline.astro renders the export's markup)
+src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
+src/lib/              shared code: entries.ts and experience.ts hold the rules,
+                      collection.ts reads the entries for pages, version.ts reads VERSION
+src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
+                      code-theme.ts (the code tokens as the highlighter's theme)
+src/components/       components (ThemeSwitch.astro; CrossRef.astro; Inline.astro renders
+                      the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
-tests/                unit tests and fixtures for the checks (make test)
+tests/                unit tests and fixtures for the checks (make test); fixtures/entries/
+                      holds the entries of the fixture site (make fixtures:preview)
 planning/roadmap.md   the plan: principles, phases, decisions, open questions
 planning/phase-*.md   one document per phase
 planning/decisions/   architecture decision records
@@ -120,11 +125,27 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   forwards, and the release is major.
 - Every cross-reference must resolve; the build checks it.
 - Each entry is a Markdown file in `src/content/entries/`. Its front matter gives `kind`
-  (`note`, `project` or `lab`), `number`, `title`, `summary`, `connects` (the numbers it
-  links to), and for notes and lab entries `confidence`. The schema refuses any other key,
+  (`note`, `project` or `lab`), `number`, `title`, `summary` and `connects` (the numbers it
+  links to); for notes and lab entries `confidence`; for a note `reason`, one sentence on
+  its confidence word; for a project `repository`, its public repository's `https://`
+  address. `cites` and `withdrawn` are described below. The schema refuses any other key,
   and a confidence word on a project.
-- Never delete an entry: set `withdrawn` to one sentence saying why, and it keeps its number.
-  Nothing may connect to a withdrawn entry.
+- The file name is the address: `src/content/entries/critical-rhino.md` is
+  `/projects/critical-rhino/` for a project, or `/notes/critical-rhino/` for a note. It is
+  lowercase words joined by hyphens. A lab entry has no page and no text: its summary
+  describes it in the Writing index and on the home page.
+- Every entry also has a short address, `/1/`, that forwards to its page, or to a lab
+  entry's row in the Writing index (`/notes/#1`).
+- An entry's text is set in the rows of the ruled margin. `## problem` starts a row with
+  "problem" as its margin label; `---` starts a row with no label. On a note, the rows
+  labeled _problem_ and _therefore_ are set as statements, larger. The title is the page's
+  only `#` heading.
+- A cross-reference in the text is an empty link to the entry's short address, `[](/1/)`;
+  the page fills in "Critical Rhino (1)", linked to its address. Every entry the text
+  refers to must be in `connects`.
+- Never delete an entry: set `withdrawn` to one sentence saying why, and it keeps its number
+  and its address, whose page then gives only that sentence. Nothing may connect to a
+  withdrawn entry.
 - `src/data/published.json` records every entry number and address ever published. Nothing
   is removed from it; the build fails if a recorded number moves to another entry or a
   recorded address stops resolving. From v1.0.0, `make addresses:record` adds everything
@@ -182,7 +203,9 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   - `make lint`: ESLint, for correctness; `make fmt:check`: Prettier, for formatting.
     `make fmt` formats everything.
   - `make test`: the unit tests, which hold the fixtures for the entry and address rules,
-    the résumé export's rules and the import.
+    the résumé export's rules and the import. They also build the fixture site, every kind
+    of entry from `tests/fixtures/entries/`, and check its pages, cross-references, index
+    and short addresses.
   - `make tokens:check`: colors come only from `src/styles/tokens.ts`, every token is used,
     every `var()` names a token, and the tables in `docs/design.md` match the tokens file.
   - `make contrast:check`: every color pair declared in the tokens file's `contrast` meets
@@ -195,7 +218,8 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   - `make addresses:check`: every address in `src/data/published.json` still resolves in
     the built site, to a page or a forward.
   - `make links:check`: every link and reference in the built site resolves, fragments
-    included; nothing loads from another site; no `mailto:` or `tel:` links.
+    included, and so does every forward's destination; nothing loads from another site;
+    no `mailto:` or `tel:` links.
 
   The entry rules and the citation check run on every build, so `make build` fails on a
   broken one.
@@ -205,7 +229,8 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   `make check` leaves it out.
 
 - `make build` builds the site into `dist/`. `make dev` serves it while you work, and
-  `make preview` serves the built copy.
+  `make preview` serves the built copy. `make fixtures:preview` builds and serves the
+  fixture site, to see every kind of entry before the real ones exist.
 - `make fonts` regenerates the font subsets from pinned upstream files, checked by SHA-256.
   It needs uv and the network; the subsets are committed, so nothing else does.
 - Dependencies are pinned to exact versions. Change one deliberately, with

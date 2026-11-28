@@ -1,0 +1,373 @@
+---
+import Base from "../../layouts/Base.astro"
+import CrossRef from "../../components/CrossRef.astro"
+import { allEntries } from "../../lib/collection.ts"
+import { addressOf, CONFIDENCE } from "../../lib/entries.ts"
+
+// The Writing index: every entry in writing order (docs/design.md, Entries). Without
+// JavaScript it is a complete list. With it, the list can be filtered by kind, and
+// selecting a number highlights every entry it connects to, in either direction. A lab
+// entry has no page, so its title isn't linked; cross-references to it land on its row.
+
+const entries = await allEntries()
+const byNumber = new Map(entries.map(e => [e.number, e]))
+
+const MEANING: Record<(typeof CONFIDENCE)[number], string> = {
+  settled: "tested, stated without reservation",
+  holding: "supported so far, still under test",
+  open: "a working position, not yet resolved",
+}
+const FILTERS = [
+  { kind: "all", label: "All" },
+  { kind: "note", label: "Notes" },
+  { kind: "project", label: "Projects" },
+  { kind: "lab", label: "Lab" },
+]
+---
+
+<Base title="Everything, numbered – Matt Burton" nav={[]}>
+  <section class="row section hero">
+    <div class="col-margin label">index</div>
+    <div class="col-main">
+      <h1 class="title">Everything, numbered</h1>
+      <p class="intro">
+        Every note, project and lab entry keeps the number it was given when it was written, and the
+        entries point to one another.
+      </p>
+      <p class="credit">
+        The numbering and the cross-references owe a debt to <em>A Pattern Language</em>, by
+        Christopher Alexander, Sara Ishikawa, Murray Silverstein, Max Jacobson, Ingrid Fiksdahl-King
+        and Shlomo Angel (1977).
+      </p>
+      {entries.length > 0 && (
+        <div class="controls" data-index-controls hidden>
+          <div class="filters" role="group" aria-label="Show">
+            {FILTERS.map(({ kind, label }) => (
+              <button
+                type="button"
+                class="filter"
+                data-filter={kind}
+                aria-pressed={kind === "all" ? "true" : "false"}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p class="hint">Select a number to highlight what it connects to.</p>
+          <p class="status" data-index-status aria-live="polite" />
+        </div>
+      )}
+    </div>
+    <aside class="col-aside legend">
+      {CONFIDENCE.map(word => (
+        <p>
+          <span class={`label ${word}`}>{word}</span>: {MEANING[word]}
+        </p>
+      ))}
+    </aside>
+  </section>
+
+  {entries.map(entry => {
+    const address = addressOf(entry)
+    const refs = entry.withdrawn ? [] : entry.connects.flatMap(n => byNumber.get(n) ?? [])
+    return (
+      <article
+        class="row section entry"
+        id={String(entry.number)}
+        data-entry={entry.number}
+        data-kind={entry.kind}
+        data-connects={refs.map(r => r.number).join(" ")}
+      >
+        <div class="col-margin">
+          <span class="number" data-number>
+            {entry.number}
+          </span>
+          {entry.kind !== "project" && !entry.withdrawn && (
+            <span class={`label confidence ${entry.confidence}`}>{entry.confidence}</span>
+          )}
+        </div>
+        <div class="col-main">
+          <p class="label kind">{entry.withdrawn ? `${entry.kind} · withdrawn` : entry.kind}</p>
+          <h2 class="entry-title" data-title>
+            {address ? <a href={address}>{entry.title}</a> : entry.title}
+          </h2>
+          <p class="summary">{entry.withdrawn ?? entry.summary}</p>
+          {refs.length > 0 && (
+            <p class="refs">
+              →{" "}
+              {refs.map((target, i) => (
+                <>
+                  {i > 0 && " · "}
+                  <CrossRef entry={target} />
+                </>
+              ))}
+            </p>
+          )}
+        </div>
+        <div class="col-aside">
+          <span class="label mark" data-mark />
+        </div>
+      </article>
+    )
+  })}
+</Base>
+
+<script>
+  // Filtering and highlighting. The list is complete without this; it only adds the
+  // controls, which stay hidden until it runs.
+  const controls = document.querySelector<HTMLElement>("[data-index-controls]")
+  const status = document.querySelector<HTMLElement>("[data-index-status]")
+  const filters = [...document.querySelectorAll<HTMLButtonElement>("[data-filter]")]
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-entry]")]
+
+  const numberOf = (row: HTMLElement) => row.dataset.entry ?? ""
+  const titleOf = (row: HTMLElement) =>
+    `${row.querySelector("[data-title]")?.textContent?.trim() ?? ""} (${numberOf(row)})`
+  const links = new Map(
+    rows.map(row => [numberOf(row), (row.dataset.connects ?? "").split(" ").filter(Boolean)]),
+  )
+
+  /** Every entry the given one connects to, or that connects to it. */
+  function connected(number: string): Set<string> {
+    const found = new Set(links.get(number))
+    for (const [other, targets] of links) if (targets.includes(number)) found.add(other)
+    found.delete(number)
+    return found
+  }
+
+  /** "A and B", "A, B and C". */
+  const list = (items: string[]) =>
+    items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+
+  let kind = "all"
+  let selected: string | undefined
+
+  function render() {
+    const lit = selected === undefined ? new Set<string>() : connected(selected)
+    for (const row of rows) {
+      const number = numberOf(row)
+      const state = number === selected ? "selected" : lit.has(number) ? "connected" : ""
+      row.hidden = kind !== "all" && row.dataset.kind !== kind
+      if (state) row.dataset.state = state
+      else delete row.dataset.state
+      const mark = row.querySelector("[data-mark]")
+      if (mark) mark.textContent = state
+      row.querySelector("[data-select]")?.setAttribute("aria-pressed", String(state === "selected"))
+    }
+    for (const button of filters) {
+      button.setAttribute("aria-pressed", String(button.dataset.filter === kind))
+    }
+    if (!status) return
+    const row = rows.find(r => numberOf(r) === selected)
+    const others = rows.filter(r => lit.has(numberOf(r))).map(titleOf)
+    status.textContent = row
+      ? `${titleOf(row)}: connected to ${others.length > 0 ? list(others) : "no other entry"}.`
+      : ""
+  }
+
+  if (controls) {
+    for (const button of filters) {
+      button.addEventListener("click", () => {
+        kind = button.dataset.filter ?? "all"
+        render()
+      })
+    }
+    // Each number becomes a button that selects its entry, or clears the selection.
+    for (const row of rows) {
+      const number = row.querySelector<HTMLElement>("[data-number]")
+      if (!number) continue
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = number.className
+      button.dataset.select = ""
+      button.textContent = number.textContent
+      button.setAttribute("aria-pressed", "false")
+      button.setAttribute("aria-label", `${titleOf(row)}: highlight what it connects to`)
+      button.addEventListener("click", () => {
+        selected = selected === numberOf(row) ? undefined : numberOf(row)
+        render()
+      })
+      number.replaceWith(button)
+    }
+    controls.hidden = false
+  }
+</script>
+
+<style>
+  .hero .col-main {
+    padding-top: var(--space-7);
+    padding-bottom: var(--space-5);
+  }
+
+  .hero > .col-margin,
+  .hero > .col-main {
+    align-self: baseline;
+  }
+
+  .title {
+    margin: 0;
+    max-width: var(--measure-title);
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-title);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .intro {
+    margin: var(--space-5) 0 0;
+    max-width: var(--measure-body);
+  }
+
+  .credit {
+    margin: var(--space-3) 0 0;
+    max-width: var(--measure-body);
+    font-size: var(--text-label);
+    line-height: var(--leading-summary);
+    color: var(--color-ink2);
+  }
+
+  .controls {
+    margin-top: var(--space-5);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .filter {
+    min-height: var(--control-min);
+    padding: 0 var(--space-4);
+    border: var(--layout-hairline) solid var(--color-rule);
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--color-ink);
+    font-family: inherit;
+    font-size: var(--text-label);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-ease),
+      color var(--motion-ease);
+  }
+
+  .filter[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .hint,
+  .status {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-label);
+    line-height: var(--leading-summary);
+  }
+
+  .hint {
+    color: var(--color-ink2);
+  }
+
+  /* Empty, it takes no room, and stays in place so its announcements are heard. */
+  .status:empty {
+    margin: 0;
+  }
+
+  .legend p {
+    margin: 0;
+  }
+
+  .legend {
+    padding-top: var(--space-7);
+  }
+
+  /* An entry: the number and its confidence in the margin; kind, title, summary and
+     cross-references in the main column; its highlight state in the aside. */
+  .entry {
+    transition: background-color var(--motion-ease);
+  }
+
+  .entry[data-state],
+  .entry:target {
+    background: var(--color-paper2);
+  }
+
+  /* The number keeps the same box as a span and as the button it becomes, so nothing
+     moves when the script runs. */
+  .entry .col-margin :global(.number) {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: var(--control-min);
+    min-height: var(--control-min);
+    padding: 0 var(--space-2);
+    border: var(--layout-hairline) solid transparent;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--color-accent);
+    font-family: inherit;
+    font-size: var(--text-number);
+    line-height: var(--control-min);
+    text-align: center;
+  }
+
+  .entry .col-margin :global(button.number) {
+    cursor: pointer;
+  }
+
+  .entry .col-margin :global(button.number:hover) {
+    border-color: var(--color-rule);
+  }
+
+  .entry .col-margin :global(button.number[aria-pressed="true"]) {
+    border-color: var(--color-accent);
+  }
+
+  .confidence {
+    display: block;
+  }
+
+  .kind {
+    margin: 0;
+    color: var(--color-ink2);
+  }
+
+  .entry-title {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-heading);
+  }
+
+  .entry-title a {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .entry-title a:hover {
+    text-decoration: underline;
+  }
+
+  .summary {
+    margin: var(--space-1) 0 0;
+    max-width: var(--measure-body);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  .refs {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-label);
+    font-style: italic;
+    color: var(--color-ink2);
+  }
+
+  .mark {
+    color: var(--color-accent);
+  }
+
+  /* With nothing highlighted, the aside is as good as empty (base.css). */
+  .entry .col-aside:has(.mark:empty) {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+</style>

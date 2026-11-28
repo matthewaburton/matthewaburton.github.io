@@ -1,0 +1,23 @@
+---
+import Forward from "../layouts/Forward.astro"
+import { allEntries } from "../lib/collection.ts"
+import { hrefOf, refText, type Entry } from "../lib/entries.ts"
+
+// Every entry's short address, /2/, forwarding to its readable one: a note's or a project's
+// page, or a lab entry's row in the index.
+
+export async function getStaticPaths() {
+  return (await allEntries()).map(entry => ({
+    params: { number: String(entry.number) },
+    props: { entry },
+  }))
+}
+
+interface Props {
+  entry: Entry
+}
+
+const { entry } = Astro.props
+---
+
+<Forward to={hrefOf(entry)} name={refText(entry)} />

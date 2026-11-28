@@ -4,13 +4,19 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  addressOf,
   checkEntries,
+  checkText,
   entrySchema,
+  fillCrossRefs,
+  hrefOf,
   missingAddresses,
   record,
+  sections,
   unrecorded,
   type Entry,
   type Published,
+  type Written,
 } from "../src/lib/entries.ts"
 
 const nothing: Published = { entries: [], addresses: [] }
@@ -34,6 +40,15 @@ const note = {
   title: "A note",
   summary: "A summary.",
   confidence: "settled",
+  reason: "One sentence says why.",
+}
+
+const project = {
+  kind: "project",
+  number: 3,
+  title: "A project",
+  summary: "A summary.",
+  repository: "https://github.com/example/project",
 }
 
 test("schema: a valid note passes, with defaults filled in", () => {
@@ -50,10 +65,19 @@ test("schema: notes and lab entries need a confidence word, one of the three", (
   assert.equal(entrySchema.safeParse({ ...note, confidence: "certain" }).success, false)
 })
 
-test("schema: a project refuses a confidence word", () => {
-  assert.equal(entrySchema.safeParse({ ...note, kind: "project" }).success, false)
-  const { confidence: _, ...project } = { ...note, kind: "project" }
+test("schema: a note gives a reason for its confidence word; a lab entry has no page for one", () => {
+  const { reason: _, ...unreasoned } = note
+  assert.equal(entrySchema.safeParse(unreasoned).success, false)
+  assert.equal(entrySchema.safeParse({ ...unreasoned, kind: "lab" }).success, true)
+  assert.equal(entrySchema.safeParse({ ...note, kind: "lab" }).success, false)
+})
+
+test("schema: a project links to its repository, and refuses a confidence word", () => {
   assert.equal(entrySchema.safeParse(project).success, true)
+  assert.equal(entrySchema.safeParse({ ...project, confidence: "settled" }).success, false)
+  const { repository: _, ...unlinked } = project
+  assert.equal(entrySchema.safeParse(unlinked).success, false)
+  assert.equal(entrySchema.safeParse({ ...project, repository: "http://a.b/c" }).success, false)
 })
 
 test("schema: an unknown or misspelt key is refused", () => {
@@ -165,4 +189,106 @@ test("recording adds, sorts and never removes", () => {
     ],
     addresses: ["/", "/about/", "/notes/old/"],
   })
+})
+
+test("an entry's file name is its address: lowercase words joined by hyphens", () => {
+  assert.deepEqual(checkEntries([entry("a-good-name", 1)], nothing), [])
+  for (const id of ["Capitals", "under_score", "notes/nested", "trailing-"]) {
+    assert.deepEqual(checkEntries([entry(id, 1)], nothing), [
+      `${id}: an entry's file name is its address, so it is lowercase words joined by hyphens, directly in src/content/entries/`,
+    ])
+  }
+})
+
+test("a note and a project have readable addresses; a lab entry is found in the index", () => {
+  const lab = entry("lab-one", 3, { kind: "lab", confidence: "open" } as Partial<Entry>)
+  assert.equal(addressOf(entry("one", 1, { kind: "note" } as Partial<Entry>)), "/notes/one/")
+  assert.equal(addressOf(entry("two", 2)), "/projects/two/")
+  assert.equal(addressOf(lab), undefined)
+  assert.equal(hrefOf(lab), "/notes/#3")
+})
+
+/** An entry with its text. A link in the HTML is written as Markdown renders it. */
+function written(id: string, number: number, html: string, extra: Partial<Entry> = {}): Written {
+  return { ...entry(id, number, extra), body: html === "" ? "" : "text", html }
+}
+
+test("text: a cross-reference resolves and is listed in connects", () => {
+  const two = written("two", 2, "")
+  const ok = written("one", 1, '<p>See <a href="/2/"></a>.</p>', { connects: [2] })
+  assert.deepEqual(checkText([ok, two]), [])
+  const unlisted = written("one", 1, '<p>See <a href="/2/"></a>.</p>')
+  assert.deepEqual(checkText([unlisted, two]), [
+    "one links to /2/; add 2 to its connects, so every connection is listed",
+  ])
+})
+
+test("text: a cross-reference to nothing, to itself or to a withdrawn entry is refused", () => {
+  const gone = written("gone", 3, "", { withdrawn: "Kept as a record." })
+  const links = '<p><a href="/9/"></a> <a href="/1/"></a> <a href="/3/"></a></p>'
+  assert.deepEqual(checkText([written("one", 1, links, { connects: [9, 1, 3] }), gone]), [
+    "one links to /9/, and entry 9 doesn't exist",
+    "one links to /1/, which is itself",
+    "one links to /3/, and entry 3 is withdrawn",
+  ])
+})
+
+test("text: a cross-reference has no words of its own, and ends in a slash", () => {
+  const two = written("two", 2, "")
+  const html = '<p><a href="/2/">the other one</a> and <a href="/2"></a></p>'
+  assert.deepEqual(checkText([written("one", 1, html, { connects: [2] }), two]), [
+    "one links to /2/; write a cross-reference as [](/2/), and the page fills in the title and number",
+    "one links to /2; write a cross-reference as [](/2/), and the page fills in the title and number",
+  ])
+})
+
+test("text: the title is the only top-level heading", () => {
+  assert.deepEqual(checkText([written("one", 1, '<h1 id="x">Another title</h1>')]), [
+    "one has a top-level heading (#) in its text; the title is the only one, so start each section with ##",
+  ])
+})
+
+test("text: a lab entry has none, since it has no page", () => {
+  const lab = { kind: "lab", confidence: "open" } as Partial<Entry>
+  assert.deepEqual(checkText([written("lab-one", 1, "", lab)]), [])
+  assert.deepEqual(checkText([written("lab-one", 1, "<p>Words.</p>", lab)]), [
+    "lab-one is a lab entry, which has no page, so its text would never be shown; say what it is in its summary",
+  ])
+})
+
+test("a cross-reference is filled in as the title and number, linked to the address", () => {
+  const entries = [
+    entry("one", 1, { title: "Fish & chips" }),
+    entry("lab-two", 2, { kind: "lab", title: "Two" } as Partial<Entry>),
+  ]
+  assert.equal(
+    fillCrossRefs('<p>See <a href="/1/"></a> and <a href="/2/"></a>.</p>', entries),
+    '<p>See <a class="xref" href="/projects/one/">Fish &amp; chips (1)</a> and <a class="xref" href="/notes/#2">Two (2)</a>.</p>',
+  )
+  const other = '<p><a href="/3/"></a> <a href="/1/">words</a> <a href="/notes/">x</a></p>'
+  assert.equal(fillCrossRefs(other, entries), other)
+})
+
+test("text is split into rows at each top-level ## heading and ---", () => {
+  const html = [
+    "<p>Opening.</p>",
+    '<h2 id="problem">problem</h2>',
+    "<p>A statement.</p>",
+    "<hr>",
+    "<p>More.</p>",
+    "<blockquote>",
+    '<h2 id="quoted">quoted</h2>',
+    "<hr>",
+    "</blockquote>",
+    '<h2 id="connects-to">connects <code>to</code></h2>',
+  ].join("\n")
+  assert.deepEqual(sections(html), [
+    { html: "<p>Opening.</p>" },
+    { label: "problem", id: "problem", html: "<p>A statement.</p>" },
+    {
+      html: '<p>More.</p>\n<blockquote>\n<h2 id="quoted">quoted</h2>\n<hr>\n</blockquote>',
+    },
+    { label: "connects <code>to</code>", id: "connects-to", html: "" },
+  ])
+  assert.deepEqual(sections(""), [])
 })

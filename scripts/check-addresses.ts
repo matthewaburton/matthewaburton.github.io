@@ -1,20 +1,24 @@
 // make addresses:check: every address in src/data/published.json still resolves in the
 // built site, to a page or to a forward. A published address never disappears.
+//
+//   node scripts/check-addresses.ts [site] [record]   dist/ and src/data/published.json by
+//                                                     default
 
 import { existsSync, readFileSync } from "node:fs"
-import { join } from "node:path"
+import { join, relative, resolve } from "node:path"
 import { missingAddresses, type Published } from "../src/lib/entries.ts"
 
 const ROOT = join(import.meta.dirname, "..")
-const DIST = join(ROOT, "dist")
+const DIST = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "dist")
+const RECORD = process.argv[3]
+  ? resolve(process.argv[3])
+  : join(ROOT, "src", "data", "published.json")
 
 if (!existsSync(DIST)) {
-  console.error("addresses:check: dist/ not found; run make build first")
+  console.error(`addresses:check: ${relative(ROOT, DIST)}/ not found; run make build first`)
   process.exit(1)
 }
-const published = JSON.parse(
-  readFileSync(join(ROOT, "src", "data", "published.json"), "utf8"),
-) as Published
+const published = JSON.parse(readFileSync(RECORD, "utf8")) as Published
 const problems = missingAddresses(published, address =>
   existsSync(join(DIST, address, "index.html")),
 )

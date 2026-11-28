@@ -1,7 +1,10 @@
 // Entries: the numbered notes, projects and lab entries. Each is a Markdown file in
-// src/content/entries/ whose front matter follows `entrySchema`. `checkEntries` enforces
-// the rules that span the whole collection; the collection's loader runs it on every
-// build, so a broken rule fails the build.
+// src/content/entries/ whose front matter follows `entrySchema`. `checkEntries` and
+// `checkText` enforce the rules that span the whole collection; the collection's loader
+// runs them on every build, so a broken rule fails the build.
+//
+// The rest renders an entry: its address, its cross-references, and its text split into
+// the rows of the ruled margin.
 
 import { z } from "astro/zod"
 
@@ -32,15 +35,49 @@ const common = {
 }
 
 // Strict objects refuse unknown keys, so a misspelt field fails instead of vanishing.
-// Notes and lab entries carry a confidence word; projects don't, and refuse one.
+// Notes and lab entries carry a confidence word; projects don't, and refuse one. A note
+// gives one sentence of reason for its word, shown atop its page; a lab entry has no page.
+// A project links to its public repository.
 export const entrySchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("note"), confidence: z.enum(CONFIDENCE), ...common }),
+  z.strictObject({
+    kind: z.literal("note"),
+    confidence: z.enum(CONFIDENCE),
+    reason: z.string().min(1),
+    ...common,
+  }),
   z.strictObject({ kind: z.literal("lab"), confidence: z.enum(CONFIDENCE), ...common }),
-  z.strictObject({ kind: z.literal("project"), ...common }),
+  z.strictObject({
+    kind: z.literal("project"),
+    repository: z.string().regex(/^https:\/\/[^\s]+$/, "a repository is an https:// address"),
+    ...common,
+  }),
 ])
 
 export type EntryData = z.infer<typeof entrySchema>
 export type Entry = EntryData & { id: string }
+
+/** A file name, which is also the entry's address: lowercase words joined by hyphens. */
+const FILE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/**
+ * The entry's own address: /notes/<file name>/ or /projects/<file name>/. A lab entry has
+ * no page, so no address.
+ */
+export function addressOf(entry: Entry): string | undefined {
+  if (entry.kind === "note") return `/notes/${entry.id}/`
+  if (entry.kind === "project") return `/projects/${entry.id}/`
+  return undefined
+}
+
+/** Where a cross-reference goes: the entry's address, or a lab entry's row in the index. */
+export const hrefOf = (entry: Entry): string => addressOf(entry) ?? `/notes/#${entry.number}`
+
+/** How a cross-reference reads: "Critical Rhino (1)". */
+export const refText = (entry: Entry): string => `${entry.title} (${entry.number})`
+
+/** Every entry, in writing order. */
+export const inOrder = <T extends { number: number }>(entries: T[]): T[] =>
+  [...entries].sort((a, b) => a.number - b.number)
 
 /** What has been published: src/data/published.json. Nothing in it is ever removed. */
 export interface Published {
@@ -56,6 +93,11 @@ export function checkEntries(entries: Entry[], published: Published): string[] {
   const byNumber = new Map<number, Entry[]>()
   for (const entry of entries) {
     byNumber.set(entry.number, [...(byNumber.get(entry.number) ?? []), entry])
+    if (!FILE_NAME.test(entry.id)) {
+      problems.push(
+        `${entry.id}: an entry's file name is its address, so it is lowercase words joined by hyphens, directly in src/content/entries/`,
+      )
+    }
   }
 
   for (const [number, holders] of byNumber) {
@@ -94,6 +136,149 @@ export function checkEntries(entries: Entry[], published: Published): string[] {
   }
 
   return problems
+}
+
+/** An entry with its text: the Markdown as written, and the HTML it renders to. */
+export type Written = Entry & { body: string; html: string }
+
+/**
+ * A link to an entry's short address, as Markdown renders `[](/2/)`. Its words are
+ * captured so a link written with words of its own can be refused.
+ */
+const SHORT_LINK = /<a href="\/(\d+)(\/?)"[^>]*>([\s\S]*?)<\/a>/g
+
+/**
+ * The rules for an entry's text. A cross-reference in the text is written `[](/2/)`, and the
+ * page fills in the title and number; it must resolve, and the entry it names must be in
+ * `connects`, so the "connects to" list and the index show every connection. The title is
+ * the page's only top-level heading. A lab entry has no page, so it has no text.
+ */
+export function checkText(entries: Written[]): string[] {
+  const problems: string[] = []
+  const byNumber = new Map(entries.map(e => [e.number, e]))
+  for (const entry of entries) {
+    if (entry.kind === "lab") {
+      if (entry.body.trim() !== "") {
+        problems.push(
+          `${entry.id} is a lab entry, which has no page, so its text would never be shown; say what it is in its summary`,
+        )
+      }
+      continue
+    }
+    if (entry.withdrawn) continue
+    if (/<h1[\s>]/.test(entry.html)) {
+      problems.push(
+        `${entry.id} has a top-level heading (#) in its text; the title is the only one, so start each section with ##`,
+      )
+    }
+    for (const [, digits, slash, words] of entry.html.matchAll(SHORT_LINK)) {
+      const number = Number(digits)
+      const target = byNumber.get(number)
+      const where = `${entry.id} links to /${digits}${slash}`
+      if (words!.trim() !== "" || slash === "") {
+        problems.push(
+          `${where}; write a cross-reference as [](/${number}/), and the page fills in the title and number`,
+        )
+      } else if (number === entry.number) problems.push(`${where}, which is itself`)
+      else if (!target) problems.push(`${where}, and entry ${number} doesn't exist`)
+      else if (target.withdrawn) problems.push(`${where}, and entry ${number} is withdrawn`)
+      else if (!entry.connects.includes(number)) {
+        problems.push(`${where}; add ${number} to its connects, so every connection is listed`)
+      }
+    }
+  }
+  return problems
+}
+
+/**
+ * The text with each cross-reference filled in: `[](/2/)` becomes "Title (2)", linked to
+ * the entry's address. It runs as the page renders, so a renamed entry is never shown
+ * under its old title. `checkText` has already refused any that don't resolve.
+ */
+export function fillCrossRefs(html: string, entries: Entry[]): string {
+  const byNumber = new Map(entries.map(e => [e.number, e]))
+  return html.replace(SHORT_LINK, (link, digits: string, slash: string, words: string) => {
+    const target = byNumber.get(Number(digits))
+    if (!target || slash === "" || words.trim() !== "") return link
+    return `<a class="xref" href="${hrefOf(target)}">${escapeHtml(refText(target))}</a>`
+  })
+}
+
+/** Text made safe to place in HTML. */
+export const escapeHtml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+
+/** One row of an entry's text: a margin label, if it has one, and what follows it. */
+export interface Section {
+  /** The heading's inner HTML, which the margin shows. */
+  label?: string
+  /** The heading's id, so the section can be linked to. */
+  id?: string
+  html: string
+}
+
+const VOID = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "source",
+  "track",
+  "wbr",
+])
+const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*?(\/?)>/g
+
+/**
+ * An entry's text, split into the rows of the ruled margin. A level-2 heading (`## problem`)
+ * starts a row and becomes its margin label; a thematic break (`---`) starts a row with no
+ * label. Only headings and breaks at the top level split the text, never one inside a list
+ * or a quotation.
+ */
+export function sections(html: string): Section[] {
+  const out: Section[] = []
+  let current: Section = { html: "" }
+  let depth = 0
+  let cursor = 0
+  let label: { start: number; id?: string } | undefined
+
+  const close = (end: number) => {
+    current.html = (current.html + html.slice(cursor, end)).trim()
+    if (current.label !== undefined || current.html !== "") out.push(current)
+  }
+
+  for (const match of html.matchAll(TAG)) {
+    const [tag, closing, rawName, selfClosing] = match
+    if (rawName === undefined) continue
+    const name = rawName.toLowerCase()
+    if (closing) {
+      depth -= 1
+      if (depth === 0 && label && name === "h2") {
+        current = { label: html.slice(label.start, match.index).trim(), html: "" }
+        if (label.id !== undefined) current.id = label.id
+        cursor = match.index + tag.length
+        label = undefined
+      }
+      continue
+    }
+    if (depth === 0 && (name === "h2" || name === "hr")) {
+      close(match.index)
+      current = { html: "" }
+      cursor = match.index + tag.length
+      if (name === "h2") {
+        const id = /\sid="([^"]*)"/.exec(tag)?.[1]
+        label = { start: cursor, ...(id !== undefined && { id }) }
+      }
+    }
+    if (!VOID.has(name) && !selfClosing) depth += 1
+  }
+  close(html.length)
+  return out
 }
 
 /** What the build has that the record lacks: one line per entry number or address. */

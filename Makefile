@@ -25,7 +25,7 @@ RESUME ?=
 
 .PHONY: help \
         setup setup\:npm setup\:hooks doctor deny\:secret \
-        dev build preview fonts experience\:import \
+        dev build preview fixtures\:preview fonts experience\:import \
         check typecheck lint fmt fmt\:check test tokens\:check contrast\:check \
         deny\:check banned\:check addresses\:check links\:check workflows\:check \
         addresses\:record release \
@@ -119,6 +119,10 @@ build: ## Build the site into dist/
 preview: ## Serve the built site from dist/ (run make build first)
 	npm run -s preview
 
+fixtures\:preview: ## Build the site from the test fixtures (tests/fixtures/entries/) and serve it at http://localhost:4322
+	@SITE_FIXTURES=1 npx astro build > /dev/null
+	SITE_FIXTURES=1 npx astro preview --port 4322
+
 fonts: ## Regenerate the font subsets in public/fonts/ from pinned upstream files (needs uv and the network)
 	scripts/fonts.sh
 
@@ -147,7 +151,7 @@ fmt: ## Format every file with Prettier
 fmt\:check: ## Fail if a file isn't formatted with Prettier (make fmt fixes it)
 	@$(PRETTIER) --check && echo "fmt:check: every file is formatted"
 
-test: ## Run the unit tests in tests/ (node --test)
+test: ## Run the unit tests in tests/ (node --test), which build and check the fixture site
 	@node --test --test-reporter=dot "tests/**/*.test.ts"
 
 tokens\:check: ## Check colors come only from the tokens, every token is used, and docs/design.md matches them
@@ -195,5 +199,5 @@ versions: ## Show the site's version, and Node, npm, uv, Astro and TypeScript ve
 	@echo "uv: $$(uv --version 2>/dev/null | awk '{print $$2}' | grep . || echo 'not installed')"
 	@npm ls --depth=0 astro @astrojs/check typescript 2>/dev/null | tail -n +2
 
-clean: ## Remove the built site (dist/), Astro's generated types (.astro/), and build/ (the entry list and downloaded font sources)
+clean: ## Remove the built site (dist/), Astro's generated types (.astro/), and build/ (the entry list, the fixture site and downloaded font sources)
 	rm -rf dist .astro build

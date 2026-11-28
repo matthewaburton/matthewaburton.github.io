@@ -1,0 +1,21 @@
+---
+import Entry from "../../layouts/Entry.astro"
+import { allEntries, storedInOrder, type Stored } from "../../lib/collection.ts"
+
+// One page for each project, at /projects/<file name>/.
+
+export async function getStaticPaths() {
+  const stored = await storedInOrder()
+  return stored
+    .filter(project => project.data.kind === "project")
+    .map(project => ({ params: { slug: project.id }, props: { stored: project } }))
+}
+
+interface Props {
+  stored: Stored
+}
+
+const entries = await allEntries()
+---
+
+<Entry stored={Astro.props.stored} entries={entries} />

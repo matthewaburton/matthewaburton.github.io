@@ -141,6 +141,10 @@ these tables if a ratio here, rounded to two places, differs from the measuremen
 | `code-string`  | `#A7354A` | `#E66E72` | Strings     |
 | `code-number`  | `#844B73` | `#BD80AA` | Numbers     |
 
+Code blocks are highlighted through a theme made of these tokens
+(`src/styles/code-theme.ts`): comments, types, strings and numbers take their colors, and
+everything else, keywords included, is `code-text`.
+
 | On               | `code-text` | `code-comment` | `code-type` | `code-string` | `code-number` |
 | ---------------- | ----------- | -------------- | ----------- | ------------- | ------------- |
 | `code-bg`, light | 13.77       | 5.10           | 5.60        | 5.12          | 5.15          |
@@ -199,8 +203,8 @@ Spacing, controls and motion:
   its number and gets a short "withdrawn" page. Groups (notes, projects, lab) never own a
   range of numbers; the page groups them.
 - **Addresses** use readable names (`/notes/measure-a-color-where-its-drawn/`) and never
-  change once published; if one must, the old address forwards. A short form (`/2`) may
-  forward to the readable one.
+  change once published; if one must, the old address forwards. Every entry also has a
+  short form (`/2/`) that forwards to the readable one.
 - **Confidence** is one of three words, shown in the margin under the number and atop each
   note as "Confidence: _settled_." with one sentence of reason:
   - _settled_ (green): tested, stated without reservation
@@ -211,7 +215,14 @@ Spacing, controls and motion:
 
 - **Cross-references** read "Critical Rhino (1)": the title in normal case, the number in
   parentheses, linked to the entry's address. In lists they follow an arrow; on an entry's
-  own page they sit in the aside under "connects to".
+  own page they sit in the aside under "connects to". A lab entry has no page, so a
+  cross-reference to it lands on its row in the Writing index, which is highlighted on
+  arrival.
+- **The Writing index** lists every entry in writing order, with its number and confidence
+  in the margin. Without JavaScript it is a complete list, and the controls stay hidden.
+  With it, the list filters by kind, and selecting a number highlights its row and every
+  row it connects to, in either direction, on `paper2`; each highlighted row's aside names
+  its state. A highlighted row gets no colored edge (see "Not in this design").
 
 ## Notes
 

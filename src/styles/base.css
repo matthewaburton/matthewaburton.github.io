@@ -20,6 +20,11 @@ body {
     color var(--motion-ease);
 }
 
+/* Hidden always hides, whatever display a class gives the element. */
+[hidden] {
+  display: none !important;
+}
+
 a {
   color: var(--color-blue);
 }
@@ -38,6 +43,19 @@ code,
   font-variant-caps: all-small-caps;
   letter-spacing: var(--tracking-label);
   font-size: var(--text-label);
+}
+
+/* The confidence words, each in its color (docs/design.md, Entries). */
+.settled {
+  color: var(--color-green);
+}
+
+.holding {
+  color: var(--color-blue);
+}
+
+.open {
+  color: var(--color-ink2);
 }
 
 .meta {

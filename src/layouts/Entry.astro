@@ -1,0 +1,242 @@
+---
+import Base from "./Base.astro"
+import CrossRef from "../components/CrossRef.astro"
+import { asEntry, rowsOf, type Stored } from "../lib/collection.ts"
+import { escapeHtml, type Entry } from "../lib/entries.ts"
+
+// The page of a note or a project (docs/design.md, Notes). The opening row holds the number,
+// and a note's confidence, in the margin; the title, the summary and a note's confidence line
+// in the main column; a project's repository and what the entry connects to in the aside.
+// The text follows in rows, each ## heading becoming a margin label. A withdrawn entry's page
+// says only why it was withdrawn.
+
+interface Props {
+  stored: Stored
+  entries: Entry[]
+}
+
+const { stored, entries } = Astro.props
+const entry = asEntry(stored)
+const byNumber = new Map(entries.map(e => [e.number, e]))
+const connects = entry.withdrawn ? [] : entry.connects.flatMap(n => byNumber.get(n) ?? [])
+const rows = entry.withdrawn ? [] : await rowsOf(stored, entries)
+const note = entry.kind === "note" && !entry.withdrawn ? entry : undefined
+const project = entry.kind === "project" && !entry.withdrawn ? entry : undefined
+
+/** On a note, the statements under these labels are set larger (docs/design.md, Notes). */
+const STATEMENTS = new Set(["problem", "therefore"])
+const isStatement = (label?: string) =>
+  entry.kind === "note" &&
+  label !== undefined &&
+  STATEMENTS.has(
+    label
+      .replace(/<[^>]+>/g, "")
+      .trim()
+      .toLowerCase(),
+  )
+
+/** A repository's address without its scheme, free to break after each slash. */
+const shown = (url: string) =>
+  escapeHtml(url.replace(/^https:\/\//, "").replace(/\/$/, "")).replaceAll("/", "/<wbr />")
+---
+
+<Base title={`${entry.title} – Matt Burton`} nav={[]}>
+  <article>
+    <header class="row section opening">
+      <div class="col-margin">
+        <span class="number">{entry.number}</span>
+        {note && <span class={`label confidence ${note.confidence}`}>{note.confidence}</span>}
+      </div>
+      <div class="col-main">
+        <p class="label kind">{entry.withdrawn ? `${entry.kind} · withdrawn` : entry.kind}</p>
+        <h1 class="title">{entry.title}</h1>
+        <p class="lede">{entry.withdrawn ?? entry.summary}</p>
+        {note && (
+          <p class="confidence-line">
+            <span class="label">Confidence:</span>{" "}
+            <span class={`label ${note.confidence}`}>{note.confidence}</span>. {note.reason}
+          </p>
+        )}
+      </div>
+      {project || connects.length > 0 ? (
+        <aside class="col-aside">
+          {project && (
+            <p class="aside-block">
+              <span class="label aside-label">source</span>
+              <br />
+              <a
+                class="mono repository"
+                href={project.repository}
+                set:html={shown(project.repository)}
+              />
+            </p>
+          )}
+          {connects.length > 0 && (
+            <p class="aside-block">
+              <span class="label aside-label">connects to</span>
+              {connects.map(target => (
+                <>
+                  <br />
+                  <CrossRef entry={target} />
+                </>
+              ))}
+            </p>
+          )}
+        </aside>
+      ) : (
+        <div class="col-aside" />
+      )}
+    </header>
+
+    {rows.map(({ label, id, Content }) => (
+      <div class:list={["row", "text", { statement: isStatement(label) }]}>
+        {label === undefined ? (
+          <div class="col-margin" />
+        ) : (
+          <h2 class="col-margin label" id={id} set:html={label} />
+        )}
+        <div class="col-main prose">
+          <Content />
+        </div>
+        <div class="col-aside" />
+      </div>
+    ))}
+
+    <div class="row text">
+      <div class="col-margin"></div>
+      <div class="col-main">
+        <p class="back">
+          <a href="/notes/">← All entries</a>
+        </p>
+      </div>
+      <div class="col-aside"></div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  /* The opening: the number and the kind label start level, the margin's and the main
+     column's padding being equal. At phone width the number sits above the title. */
+  .opening {
+    padding-top: var(--space-5);
+  }
+
+  .opening > .col-main {
+    padding-bottom: var(--space-5);
+  }
+
+  .number {
+    display: block;
+    font-size: var(--text-number-page);
+    line-height: var(--leading-tight);
+  }
+
+  .confidence {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
+  .kind {
+    margin: 0 0 var(--space-2);
+    color: var(--color-accent);
+  }
+
+  .title {
+    margin: 0;
+    max-width: var(--measure-title);
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-title);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .lede {
+    margin: var(--space-3) 0 0;
+    max-width: var(--measure-lede);
+    font-size: var(--text-lede);
+    font-style: italic;
+    line-height: var(--leading-lede);
+    color: var(--color-ink2);
+  }
+
+  .confidence-line {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-label);
+    color: var(--color-ink2);
+  }
+
+  .confidence-line .label:first-child {
+    color: var(--color-ink);
+  }
+
+  .aside-block {
+    margin: 0 0 var(--space-4);
+  }
+
+  .aside-label {
+    color: var(--color-accent);
+  }
+
+  .repository {
+    font-size: var(--text-meta);
+    overflow-wrap: anywhere;
+  }
+
+  /* The text: a margin label sits on its row's first baseline. An empty column takes no
+     height (base.css). */
+  .text > :not(:empty) {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+
+  .text > .col-margin,
+  .text > .col-main {
+    align-self: baseline;
+  }
+
+  h2.col-margin {
+    margin: 0;
+    font-weight: var(--weight-regular);
+  }
+
+  .prose > :global(*) {
+    margin: 0 0 var(--space-4);
+    max-width: var(--measure-body);
+  }
+
+  .prose > :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .prose :global(code) {
+    padding: 0 var(--space-1);
+    background: var(--color-paper2);
+    font-size: 0.78em;
+  }
+
+  .prose :global(pre) {
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+    background: var(--color-code-bg);
+    color: var(--color-code-text);
+    font-size: var(--text-aside);
+    line-height: var(--leading-summary);
+  }
+
+  .prose :global(pre code) {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .statement .prose :global(p) {
+    max-width: var(--measure-lede);
+    font-size: var(--text-lede);
+    line-height: var(--leading-lede);
+  }
+
+  .back {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-label);
+  }
+</style>

@@ -1,0 +1,15 @@
+---
+// A cross-reference: the entry's title and number, "Critical Rhino (1)", linked to its
+// address, or to its row in the index for a lab entry (src/lib/entries.ts).
+
+import { hrefOf, refText, type Entry } from "../lib/entries.ts"
+
+interface Props {
+  entry: Entry
+}
+
+const { entry } = Astro.props
+---
+
+<!-- set:text keeps the link's words free of the whitespace formatting would add. -->
+<a class="xref" href={hrefOf(entry)} set:text={refText(entry)} />

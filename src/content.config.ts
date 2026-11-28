@@ -7,16 +7,30 @@
 //
 // Every build also writes the entries it loaded, by number and id, to build/entries.json,
 // for make addresses:record (scripts/record-addresses.ts).
+//
+// With SITE_FIXTURES=1 (make fixtures:preview, and the tests), the entries come from
+// tests/fixtures/entries/ and are held to tests/fixtures/published.json instead, and the
+// list goes to build/fixtures/. astro.config.mjs builds that site apart from this one.
 
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { defineCollection } from "astro:content"
 import { glob } from "astro/loaders"
 import experienceData from "./data/experience.json"
-import published from "./data/published.json"
-import { checkEntries, entrySchema, type Entry, type EntryData } from "./lib/entries.ts"
+import {
+  checkEntries,
+  checkText,
+  entrySchema,
+  type Entry,
+  type EntryData,
+  type Published,
+  type Written,
+} from "./lib/entries.ts"
 import { checkCitations, loadExperience } from "./lib/experience.ts"
 
-const BASE = "./src/content/entries"
+const FIXTURES = process.env.SITE_FIXTURES === "1"
+const BASE = FIXTURES ? "./tests/fixtures/entries" : "./src/content/entries"
+const RECORD = FIXTURES ? "tests/fixtures/published.json" : "src/data/published.json"
+const LIST = FIXTURES ? "build/fixtures/" : "build/"
 const files = glob({ pattern: "**/*.md", base: BASE })
 
 const hasEntries = () =>
@@ -24,7 +38,7 @@ const hasEntries = () =>
   readdirSync(BASE, { recursive: true }).some(file => String(file).endsWith(".md"))
 
 function writeList(root: URL, entries: Entry[]) {
-  const dir = new URL("build/", root)
+  const dir = new URL(LIST, root)
   mkdirSync(dir, { recursive: true })
   const list = entries.map(({ number, id }) => ({ number, id })).sort((a, b) => a.number - b.number)
   writeFileSync(new URL("entries.json", dir), `${JSON.stringify(list, null, 2)}\n`)
@@ -46,12 +60,17 @@ const entries = defineCollection({
         return
       }
       await files.load(context)
-      const all: Entry[] = [...context.store.values()].map(stored => ({
+      const all: Written[] = [...context.store.values()].map(stored => ({
         ...(stored.data as EntryData),
         id: stored.id,
+        body: stored.body ?? "",
+        html: stored.rendered?.html ?? "",
       }))
-      const problems = checkEntries(all, published)
-      if (problems.length > 0) fail("The entries break the numbering rules", problems)
+      const published = JSON.parse(
+        readFileSync(new URL(RECORD, context.config.root), "utf8"),
+      ) as Published
+      const problems = [...checkEntries(all, published), ...checkText(all)]
+      if (problems.length > 0) fail("The entries break the rules", problems)
       const citing = all.map(e => ({ copy: `entry ${e.number} (${e.id})`, cites: e.cites }))
       const drift = checkCitations(experience, citing)
       if (drift.length > 0) fail("The copy no longer matches the résumé export it cites", drift)
