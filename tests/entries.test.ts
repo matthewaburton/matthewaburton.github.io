@@ -65,9 +65,11 @@ test("schema: numbers are positive whole numbers", () => {
   assert.equal(entrySchema.safeParse({ ...note, number: 2.5 }).success, false)
 })
 
-test("schema: a citation is id@fingerprint", () => {
+test("schema: a citation is id@fingerprint, of a bullet or of an entry", () => {
   assert.equal(entrySchema.safeParse({ ...note, cites: ["org.bullet@0123abcd"] }).success, true)
+  assert.equal(entrySchema.safeParse({ ...note, cites: ["org@0123abcd"] }).success, true)
   assert.equal(entrySchema.safeParse({ ...note, cites: ["org.bullet"] }).success, false)
+  assert.equal(entrySchema.safeParse({ ...note, cites: ["org.a.b@0123abcd"] }).success, false)
   assert.equal(entrySchema.safeParse({ ...note, cites: ["org.bullet@0123ABCD"] }).success, false)
 })
 

@@ -7,12 +7,15 @@ import { z } from "astro/zod"
 
 export const CONFIDENCE = ["settled", "holding", "open"] as const
 
-/** A citation of a résumé-export bullet: its id, then the fingerprint of its wording. */
+/**
+ * A citation of the résumé export: a bullet's id, or an entry's for its titles and dates,
+ * then the fingerprint of the wording the copy was written against (src/lib/experience.ts).
+ */
 const citation = z
   .string()
   .regex(
-    /^[a-z0-9-]+\.[a-z0-9-]+@[0-9a-f]{8}$/,
-    "a citation is id@fingerprint, like org.bullet@0123abcd",
+    /^[a-z0-9-]+(?:\.[a-z0-9-]+)?@[0-9a-f]{8}$/,
+    "a citation is id@fingerprint: org.bullet@0123abcd for a bullet, org@0123abcd for an entry's titles and dates",
   )
 
 const common = {

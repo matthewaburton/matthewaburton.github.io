@@ -19,9 +19,13 @@ ACTIONLINT := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d352
 # checkout's copy. Set DENYLIST to use another file.
 DENYLIST ?= $(dir $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)).private/deny-terms.txt
 
+# The résumé repository's checkout, for make experience:import. Give it on the command line
+# or in the environment; no path to it is ever committed.
+RESUME ?=
+
 .PHONY: help \
         setup setup\:npm setup\:hooks doctor deny\:secret \
-        dev build preview fonts \
+        dev build preview fonts experience\:import \
         check typecheck lint fmt fmt\:check test tokens\:check contrast\:check \
         deny\:check banned\:check addresses\:check links\:check workflows\:check \
         addresses\:record release \
@@ -117,6 +121,13 @@ preview: ## Serve the built site from dist/ (run make build first)
 
 fonts: ## Regenerate the font subsets in public/fonts/ from pinned upstream files (needs uv and the network)
 	scripts/fonts.sh
+
+experience\:import: ## Copy the résumé export into src/data/, then check every citation against it: make experience:import RESUME=<checkout>
+	@DENYLIST="$(DENYLIST)" node scripts/import-experience.ts "$(RESUME)" src/data/experience.json
+	@npx astro sync > /dev/null || { \
+		echo "experience:import: the new export is copied, and every build fails until the copy above is re-read and its citations updated"; \
+		exit 1; }
+	@echo "experience:import: every citation matches the export"
 
 #------------------------------------------------------------------------------
 # Check

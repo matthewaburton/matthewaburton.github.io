@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "profile": "site",
+  "draft": false,
+  "source": {
+    "repository": "mattb-cv",
+    "commit": "53c51d1c685bc44e90d432ab156210602c53db03",
+    "dirty": false
+  },
+  "person": {
+    "name": "Matt Burton"
+  },
+  "headerLinks": [
+    {
+      "id": "linkedin",
+      "title": "LinkedIn Profile",
+      "url": "https://www.linkedin.com/in/matthewaburton",
+      "icon": "brands linkedin"
+    },
+    {
+      "id": "github",
+      "title": "GitHub Profile",
+      "url": "https://github.com/matthewaburton",
+      "icon": "brands github"
+    }
+  ],
+  "sections": [
+    {
+      "type": "entries",
+      "title": "Experience",
+      "entries": [
+        {
+          "id": "tgs",
+          "kind": "role",
+          "organization": "TEKsystems Global Services",
+          "from": "2025-02",
+          "to": "present",
+          "positions": [
+            {
+              "title": "Practice Architect",
+              "from": "2025-02",
+              "to": "present"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "tgs.accelerator-summary",
+              "text": "Leads the Applied AI team, which built an internal accelerator that generates deployable AI agent projects; oversaw the project end to end and wrote its core engine."
+            }
+          ]
+        },
+        {
+          "id": "syzygy",
+          "kind": "role",
+          "organization": "Syzygy Integration",
+          "from": "2024-05",
+          "to": "2025-01",
+          "positions": [
+            {
+              "title": "Director of Engineering",
+              "from": "2024-05",
+              "to": "2025-01"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "syzygy.engineering-summary",
+              "text": "Led an engineering organization (software, systems, network, mechanical, electrical, and test) for counter-UAS sensor systems serving DHS and DoD customers, and the performance effort that roughly tripled the number of simultaneous radar tracks the core product could handle."
+            }
+          ]
+        },
+        {
+          "id": "venerable",
+          "kind": "role",
+          "organization": "Venerable Insurance & Annuity Company",
+          "from": "2022-04",
+          "to": "2024-05",
+          "positions": [
+            {
+              "title": "Enterprise Architect",
+              "from": "2022-04",
+              "to": "2024-05"
+            },
+            {
+              "title": "Manager, Data Solutions",
+              "from": "2022-04",
+              "to": "2024-05"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "venerable.pipelines-summary",
+              "text": "Made the case for purpose-built data pipelines for the Operations department over outsourced customization of a low-code platform, then architected and built them on AWS serverless and CDK while building up a team to support them, opening up data on customer interactions, BPM workflows, and annuity policy snapshots."
+            }
+          ]
+        },
+        {
+          "id": "cai",
+          "kind": "role",
+          "organization": "Computer Aid, Inc. (CAI)",
+          "from": "2020-01",
+          "to": "2022-04",
+          "positions": [
+            {
+              "title": "Special Projects Team Lead",
+              "from": "2020-01",
+              "to": "2022-04"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "cai.psap-lead",
+              "text": "Led the PSAP Portal team at Pennsylvania's IT Delivery Center, building a web portal for 9-1-1 call centers: wrote the most complex parts and proved out the architecture, then directed the team's strategy and day-to-day delivery."
+            }
+          ]
+        },
+        {
+          "id": "versatile-credit",
+          "kind": "role",
+          "organization": "Versatile Credit, Inc.",
+          "from": "2018-10",
+          "to": "2019-07",
+          "positions": [
+            {
+              "title": "Director of Software Engineering",
+              "from": "2018-10",
+              "to": "2019-07"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "versatile-credit.version-consolidation-fleet",
+              "text": "Directed the effort that cut distinct software versions across a fleet of credit-application kiosks by 83%, from over 100, reaching over 95% current-version compliance."
+            }
+          ]
+        },
+        {
+          "id": "parkmycloud",
+          "kind": "role",
+          "organization": "ParkMyCloud",
+          "from": "2018-02",
+          "to": "2018-10",
+          "positions": [
+            {
+              "title": "Software Architect (Consultant)",
+              "from": "2018-02",
+              "to": "2018-10"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "parkmycloud.product-summary",
+              "text": "Built product features in Python and Go for a cloud cost-control SaaS (Azure Scale Sets, AWS Auto Scaling, database performance)."
+            }
+          ]
+        },
+        {
+          "id": "vs-networks",
+          "kind": "role",
+          "organization": "VS Networks, LLC",
+          "from": "2013-11",
+          "to": "2018-01",
+          "positions": [
+            {
+              "title": "Director of Engineering",
+              "from": "2013-11",
+              "to": "2018-01"
+            },
+            {
+              "title": "Director of Operations (Interim)",
+              "from": "2015-03",
+              "to": "2016-03"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "vs-networks.system-scope",
+              "text": "Led engineering for the whole system behind the company's passive (display) and interactive (touchscreen) in-store media: hardware, in-house apps, a media-management SaaS, media distribution, and the back end, with A/B atomic system updates in the style of ChromeOS, across thousands of active kiosks and managed Wi-Fi access points for thousands of retail customers."
+            }
+          ]
+        },
+        {
+          "id": "avery-dennison",
+          "kind": "role",
+          "organization": "Avery Dennison Corporation",
+          "from": "2012-05",
+          "to": "2013-11",
+          "positions": [
+            {
+              "title": "Senior Software Engineer",
+              "from": "2012-05",
+              "to": "2013-11"
+            }
+          ],
+          "display": "oneline",
+          "bullets": [
+            {
+              "id": "avery-dennison.epc-summary",
+              "text": "Architected and built the Electronic Product Code (EPC) serial-number system behind RBIS's RFID tags."
+            }
+          ]
+        },
+        {
+          "id": "aterrasys",
+          "kind": "role",
+          "organization": "Aterrasys, LLC",
+          "from": "2010-10",
+          "to": "2012-05",
+          "positions": [
+            {
+              "title": "Senior Software Engineer",
+              "from": "2010-10",
+              "to": "2012-05"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "aterrasys.street-view-darpa",
+              "text": "Wrote the software for a 360-degree street-view system DARPA tasked the team to build from scratch: the reference system, the first-generation rig behind Google Street View, was neither hardened for a combat zone nor supportable in Afghanistan. It gave units Street View–style imagery for $17,500, against $100,000 for the reference system."
+            }
+          ]
+        },
+        {
+          "id": "geodecisions",
+          "kind": "role",
+          "organization": "GeoDecisions",
+          "from": "2008-04",
+          "to": "2010-10",
+          "positions": [
+            {
+              "title": "Software Architect",
+              "from": "2008-04",
+              "to": "2010-10"
+            }
+          ],
+          "display": "brief",
+          "bullets": []
+        },
+        {
+          "id": "mapquest",
+          "kind": "role",
+          "organization": "MapQuest, Inc.",
+          "from": "2007-08",
+          "to": "2008-04",
+          "positions": [
+            {
+              "title": "Software Engineer (Contractor)",
+              "from": "2007-08",
+              "to": "2008-04"
+            }
+          ],
+          "display": "brief",
+          "bullets": []
+        },
+        {
+          "id": "amti",
+          "kind": "role",
+          "organization": "Applied Marine Technology",
+          "from": "2006-08",
+          "to": "2007-04",
+          "positions": [
+            {
+              "title": "Asst. Information Management Officer",
+              "from": "2006-08",
+              "to": "2007-04"
+            },
+            {
+              "title": "Software Developer",
+              "from": "2006-08",
+              "to": "2007-04"
+            }
+          ],
+          "display": "full",
+          "bullets": [
+            {
+              "id": "amti.aes-tactical",
+              "text": "Co-developed the Air Tasking Order (ATO) Execution System (AES), the primary flight-tracking and manifest system for the 2nd Marine Aircraft Wing in Iraq, built for intermittent, bandwidth-limited tactical networks: XML loaded once, rendered client-side with XSLT, and updated in the background."
+            }
+          ]
+        },
+        {
+          "id": "usmc",
+          "kind": "role",
+          "organization": "United States Marine Corps (USMC)",
+          "from": "2002-08",
+          "to": "2006-08",
+          "positions": [
+            {
+              "title": "U.S. Marine (Active Duty)",
+              "from": "2002-08",
+              "to": "2006-08"
+            }
+          ],
+          "display": "oneline",
+          "bullets": [
+            {
+              "id": "usmc.service-summary",
+              "text": "Sergeant (E-5), Tactical Network System Specialist; three Operation Iraqi Freedom tours; two Navy and Marine Corps Achievement Medals."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "citable": [
+    {
+      "id": "syzygy.org-disciplines",
+      "fingerprint": "458e7a31"
+    },
+    {
+      "id": "syzygy.track-capacity",
+      "fingerprint": "9ada0ebe"
+    },
+    {
+      "id": "tgs.engine",
+      "fingerprint": "64264495"
+    },
+    {
+      "id": "tgs.focus",
+      "fingerprint": "fd8baa68"
+    },
+    {
+      "id": "tgs.team",
+      "fingerprint": "426561f9"
+    },
+    {
+      "id": "tgs.wrote",
+      "fingerprint": "24564c7f"
+    },
+    {
+      "id": "venerable.ops-pipelines",
+      "fingerprint": "9840f148"
+    },
+    {
+      "id": "vs-networks.app-platform",
+      "fingerprint": "3f3829a2"
+    }
+  ]
+}

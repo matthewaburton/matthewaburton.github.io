@@ -6,7 +6,7 @@ this file. Read it before changing anything.
 ## What this is
 
 The source for Matt Burton's site, [mattburton.dev](https://mattburton.dev). Phase 0, the
-foundation, is complete (v0.1.0), and Phase 1, the calling card, is next; nothing is
+foundation, is complete (v0.1.0), and Phase 1, the calling card, is under way; nothing is
 published yet.
 [`planning/roadmap.md`](planning/roadmap.md) is the plan, and
 [`docs/design.md`](docs/design.md) is the approved design.
@@ -27,7 +27,8 @@ tsconfig.json         TypeScript, in strict mode
 eslint.config.js      ESLint's rules; .prettierrc and .prettierignore for Prettier
 src/pages/            one file per page
 src/content/entries/  the numbered entries, one Markdown file each (content.config.ts)
-src/data/             published.json: every entry number and address ever published
+src/data/             published.json: every entry number and address ever published;
+                      experience.json: the résumé export, as make experience:import copies it
 src/layouts/          page layouts
 src/lib/              shared code (version.ts reads VERSION)
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css
@@ -132,6 +133,23 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 - Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
   Changing one is a minor release, and the notes say why.
 
+## Experience
+
+- `src/data/experience.json` is the résumé export's `site` profile. Never edit it by hand:
+  change the résumé repository, then run `make experience:import RESUME=<its checkout>`,
+  which copies the export byte for byte.
+  The checkout's path is given on the command line or in the environment, never committed.
+- The import refuses a missing export, and never falls back to the copy committed here. It
+  also refuses a draft, an unknown `schemaVersion`, any section or field the site doesn't
+  render, contact details, a deny-list term and a banned phrase, and copies nothing. The
+  build holds the committed copy to the same rules.
+- An entry's `cites` lists the export's bullets it rests on, as `id@fingerprint`
+  (`org.bullet@0123abcd`; `org@0123abcd` cites an entry's titles and dates). On import and
+  on every build, a cited bullet that is gone or reworded fails, naming the copy, the
+  bullet and its new fingerprint. Content rule 4 says when a citation may change.
+- A bullet the copy cites but the site doesn't show is in the export's `citable` list as
+  its id and fingerprint, never its text, and the check covers it the same way.
+
 ## Design
 
 - Read [`docs/design.md`](docs/design.md) before changing anything visual. If a change breaks
@@ -162,7 +180,8 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   - `make typecheck`: `astro check` in strict mode; a warning fails it.
   - `make lint`: ESLint, for correctness; `make fmt:check`: Prettier, for formatting.
     `make fmt` formats everything.
-  - `make test`: the unit tests, which hold the fixtures for the entry and address rules.
+  - `make test`: the unit tests, which hold the fixtures for the entry and address rules,
+    the résumé export's rules and the import.
   - `make tokens:check`: colors come only from `src/styles/tokens.ts`, every token is used,
     every `var()` names a token, and the tables in `docs/design.md` match the tokens file.
   - `make contrast:check`: every color pair declared in the tokens file's `contrast` meets
@@ -177,7 +196,8 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   - `make links:check`: every link and reference in the built site resolves, fragments
     included; nothing loads from another site; no `mailto:` or `tel:` links.
 
-  The entry rules run on every build, so `make build` fails on a broken one.
+  The entry rules and the citation check run on every build, so `make build` fails on a
+  broken one.
 
 - `make workflows:check` lints the GitHub workflows with actionlint, shellcheck included,
   from its pinned Docker image. Run it after changing a workflow; it needs Docker, so
