@@ -164,9 +164,10 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   an edit to it keeps to.
 - Current work is `src/content/now.md`: `updated`, the month it was last brought up to
   date (`YYYY-MM`), and `items`, each a `state` (`active`, `on hold` or `released`) and one
-  line of `text`. Until the file exists, the home page leaves the section out.
+  line of `text`. Until the file exists, the home page leaves the section out, and the
+  navigation leaves out its link.
 - The rest is drawn from the entries, leaving out withdrawn ones, and from the export's most
-  recent roles. A section with nothing in it is left out.
+  recent roles. A section with nothing in it is left out, along with any link to it.
 
 ## Experience
 
@@ -220,7 +221,7 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   - `make test`: the unit tests, which hold the fixtures for the entry and address rules,
     the résumé export's rules and the import. They also build the fixture site, every kind
     of entry from `tests/fixtures/entries/`, and check its pages, cross-references, index,
-    short addresses and home page.
+    short addresses, home page and navigation.
   - `make tokens:check`: colors come only from `src/styles/tokens.ts`, every token is used,
     every `var()` names a token, and the tables in `docs/design.md` match the tokens file.
   - `make contrast:check`: every color pair declared in the tokens file's `contrast` meets

@@ -227,6 +227,30 @@ test("the home page lists the most recent roles from the export, and links to th
   has(work, /<a href="\/experience\/"[^>]*>Experience, in full →<\/a>/)
 })
 
+test("every page has the same navigation, to what exists, with the current page marked", () => {
+  const links = (html: string) =>
+    [...html.matchAll(/<nav aria-label="Main"[\s\S]*?<\/nav>/g)][0]![0].match(
+      /<a [^>]*>[^<]*<\/a>/g,
+    )!
+  const expected = ["/#now Now", "/notes/ Writing", "/#projects Projects", "/experience/ Work"]
+  for (const address of ["/", "/notes/", "/experience/", "/notes/a-note/"]) {
+    const nav = links(page(address))
+    assert.deepEqual(
+      nav.map(a => `${a.match(/href="([^"]+)"/)![1]} ${a.match(/>([^<]*)</)![1]}`),
+      expected,
+      address,
+    )
+    const current = nav
+      .filter(a => a.includes('aria-current="page"'))
+      .map(a => a.match(/href="([^"]+)"/)![1])
+    assert.deepEqual(
+      current,
+      ["/notes/", "/experience/"].includes(address) ? [address] : [],
+      address,
+    )
+  }
+})
+
 test("the link and address checks pass on the fixture site, forwards included", () => {
   const links = check("check-links.ts", SITE)
   assert.equal(links.status, 0, links.output)

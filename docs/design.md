@@ -163,6 +163,9 @@ exempt. When a pair fails, change the color, never the minimum.
 - Rows are separated by hairlines in `rule`.
 - At phone width the margin moves above the main column, the margin line goes, and asides
   follow the content.
+- The header holds the name and the navigation, the same on every page: Now, Writing,
+  Projects, Work. Now and Projects lead to their sections of the home page, and appear once
+  those have something in them. The current page's link is in `accent`.
 - Light and dark themes follow `prefers-color-scheme`; a control in the navigation switches
   them, and the choice is remembered. Choosing the system's own theme again forgets the
   choice. Without JavaScript the control is hidden and the system setting applies.
