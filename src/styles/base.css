@@ -1,0 +1,88 @@
+/*
+ * Element defaults and the ruled margin. Every value comes from a token (tokens.ts);
+ * writing a color here fails make check.
+ */
+
+html {
+  background: var(--color-paper);
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-weight: var(--weight-regular);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  transition:
+    background-color var(--motion-ease),
+    color var(--motion-ease);
+}
+
+a {
+  color: var(--color-blue);
+}
+
+strong {
+  font-weight: var(--weight-bold);
+}
+
+code,
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Margin labels and confidence words: small caps with slight tracking. */
+.label {
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-label);
+  font-size: var(--text-label);
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--color-ink2);
+}
+
+/* The page and its rows: a margin, the main column behind the ruled line, an aside. */
+.wrap {
+  max-width: var(--layout-page);
+  margin: 0 auto;
+  padding: 0 var(--layout-page-pad);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.row.section {
+  border-top: var(--layout-hairline) solid var(--color-rule);
+}
+
+.col-margin {
+  flex: 0 0 var(--layout-margin);
+  box-sizing: border-box;
+  padding: var(--space-5) var(--layout-gutter) var(--space-2) 0;
+  text-align: var(--layout-margin-align);
+  color: var(--color-accent);
+}
+
+.col-main {
+  flex: 999 1 var(--layout-main-min);
+  min-width: 0;
+  box-sizing: border-box;
+  border-left: var(--layout-line) solid var(--color-margin);
+  padding: var(--space-5) var(--layout-main-pad);
+}
+
+.col-aside {
+  flex: 1 1 var(--layout-aside-min);
+  box-sizing: border-box;
+  padding: var(--space-5) 0;
+  font-size: var(--text-aside);
+  line-height: var(--leading-summary);
+  color: var(--color-ink2);
+}

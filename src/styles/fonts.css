@@ -1,0 +1,29 @@
+/*
+ * The two faces, self-hosted from public/fonts/ (make fonts regenerates them). Each file is
+ * a variable font holding the face's full weight range. No local() source, so every reader
+ * gets the same files, whatever is installed on their machine.
+ */
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/fonts/eb-garamond/EBGaramond.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/fonts/eb-garamond/EBGaramond-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Red Hat Mono";
+  src: url("/fonts/red-hat-mono/RedHatMono.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}

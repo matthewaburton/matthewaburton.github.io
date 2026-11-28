@@ -1,0 +1,10 @@
+# Phrases that assert a quality instead of showing it (AGENTS.md, content rule 7). Matched as
+# whole phrases, ignoring case; a hyphen and a space match each other. Lines starting with #
+# are comments. make banned:check applies the list to the built site's text, and make
+# release to release notes.
+#
+# Copied on 2026-11-28 from the résumé repository's list; the two may now diverge.
+results-oriented
+best-in-class
+exceptional results
+passionate

@@ -1,0 +1,225 @@
+# AGENTS.md
+
+Guidance for AI agents, and people, working in this repository. `CLAUDE.md` is a symlink to
+this file. Read it before changing anything.
+
+## What this is
+
+The source for Matt Burton's site, [mattburton.dev](https://mattburton.dev). Phase 0, the
+foundation, is under way; nothing is published yet.
+[`planning/roadmap.md`](planning/roadmap.md) is the plan, and
+[`docs/design.md`](docs/design.md) is the approved design.
+
+## Layout
+
+```
+AGENTS.md             this file (CLAUDE.md links here)
+README.md             for people visiting the repository
+LICENSE               MIT, for the code
+LICENSE-WRITING.md    CC BY 4.0, for the writing, and what counts as writing
+Makefile              every command; run make to list them
+VERSION               the site's version; nothing else holds it
+package.json          dependencies, pinned exactly; package-lock.json locks them
+.nvmrc, .npmrc        Node 24; npm saves exact versions and enforces the engines
+astro.config.mjs      Astro's settings
+tsconfig.json         TypeScript, in strict mode
+eslint.config.js      ESLint's rules; .prettierrc and .prettierignore for Prettier
+src/pages/            one file per page
+src/content/entries/  the numbered entries, one Markdown file each (content.config.ts)
+src/data/             published.json: every entry number and address ever published
+src/layouts/          page layouts
+src/lib/              shared code (version.ts reads VERSION)
+src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css
+src/components/       components (ThemeSwitch.astro)
+public/fonts/         the font subsets, each family beside its OFL.txt
+scripts/              build and check scripts, run by make; hooks/ holds the git hooks
+.github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
+tests/                unit tests and fixtures for the checks (make test)
+planning/roadmap.md   the plan: principles, phases, decisions, open questions
+planning/phase-*.md   one document per phase
+planning/decisions/   architecture decision records
+docs/design.md        the approved design and its rules
+.agents/skills/       agent skills (.claude/skills and .cursor/skills link here)
+.private/             private notes and the deny list; gitignored, never committed
+```
+
+Keep this layout current: update it in the change that adds, moves or removes a path.
+
+## The first rule: this repository is public
+
+- **Nothing leaves this machine until it is clean.** No term from the private deny list in
+  any file, path, commit message, branch name, or tag message. The specifics live in
+  `.private/`, which git ignores; nothing in it is ever copied into a tracked file.
+- **Clean also means a deliberate history.** Every commit that reaches the remote reads as
+  if the change were made right the first time: no fix-up, rework or "address review"
+  commits. Before a push, fold each fix into the commit it fixes (`git commit --fixup`,
+  then an autosquash rebase) and squash rework into the change it reworks. Pushed history
+  is never rewritten; a mistake found after a push gets a forward fix, so the curating
+  happens before the push.
+- **Word rules generically.** A rule that names what it protects publishes the name, and a
+  rule that gives a personal reason publishes the reason. State the rule here; keep any such
+  reason in `.private/`. The deny list can't catch this, so read for it before every push.
+- **Release notes are public the moment a tag is pushed.** Tag only with `make release`,
+  which checks the notes first.
+- No personal paths, email addresses, phone numbers or machine-specific settings in tracked
+  files.
+- When unsure whether something may be published, ask. Never guess.
+
+## Content rules
+
+Adapted from the résumé's rules. They apply to people and agents alike.
+
+1. **Every claim must be defensible in an interview.** Write at exactly the scope of what Matt
+   did, and distinguish "I built" from "my team delivered."
+2. **No implied adoption.** Don't suggest users, customers, stars or uptake that haven't been
+   stated. "Built" isn't "widely used."
+3. **No time-sensitive comparisons.** A claim about a third-party product's current
+   capabilities goes stale between releases; leave it off the site.
+4. **Employer work appears only at résumé level,** and only through the résumé export: no
+   internal names, no code, no screenshots. Copy that rests on the export cites the bullets
+   it uses. When a cited bullet changes, the build fails until Matt re-reads the copy and
+   the citation is updated; never update a citation without that re-read.
+5. **Private projects may be described, never linked,** until they're public.
+6. **Former employers:** describe Matt's work, never the employer's problems.
+7. **No boilerplate:** no phrase that asserts a quality instead of showing it.
+8. **No contact details beyond LinkedIn and GitHub:** no phone, no email, no PDF résumé.
+9. **Formal register** in every label and line of copy. Plain words, short sentences.
+10. **When a fact is missing or unclear, ask Matt.** Never fill a gap with something
+    plausible.
+11. **No vendor leads.** No vendor is ever the leading point of a summary, heading, bullet or
+    paragraph, and Matt is never presented as a vendor's team lead. Lead with what Matt built
+    and the teams he has led. Vendor work appears wherever it is factually relevant, never as
+    the headline.
+12. **Scope by kind and outcome.** Say what kind of work it was and what it achieved,
+    rather than leaning on a bare figure. Never round a figure up or inflate it to sound
+    bigger.
+
+## Credit, without copying
+
+The site's numbered, cross-referenced form owes a debt to _A Pattern Language_ (Christopher
+Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
+
+- **Credit it wherever the form appears:** the colophon on every page, the Writing index, and
+  the note "Why this site is numbered".
+- **Never copy it.** [`docs/design.md`](docs/design.md) lists what the site borrows and what
+  it never uses. A new element that resembles the book needs Matt's approval first.
+
+## Entries and addresses
+
+- Numbers are given in writing order, permanent, and never reused. A withdrawn entry keeps
+  its number. Groups never own a range of numbers.
+- Addresses use readable names and never change once published. If one must, the old address
+  forwards, and the release is major.
+- Every cross-reference must resolve; the build checks it.
+- Each entry is a Markdown file in `src/content/entries/`. Its front matter gives `kind`
+  (`note`, `project` or `lab`), `number`, `title`, `summary`, `connects` (the numbers it
+  links to), and for notes and lab entries `confidence`. The schema refuses any other key,
+  and a confidence word on a project.
+- Never delete an entry: set `withdrawn` to one sentence saying why, and it keeps its number.
+  Nothing may connect to a withdrawn entry.
+- `src/data/published.json` records every entry number and address ever published. Nothing
+  is removed from it; the build fails if a recorded number moves to another entry or a
+  recorded address stops resolving. From v1.0.0, `make addresses:record` adds everything
+  the build has that the record lacks; run it before each release commit. Before v1.0.0
+  nothing deploys, so it refuses to record.
+- Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
+  Changing one is a minor release, and the notes say why.
+
+## Design
+
+- Read [`docs/design.md`](docs/design.md) before changing anything visual. If a change breaks
+  a rule there, change the rule there first, deliberately.
+- Every color, size and measure is a token in `src/styles/tokens.ts`. Components read the
+  tokens as CSS custom properties and never set their own values. Change a token and its row
+  in the design notes' tables together.
+- Contrast minimums are fixed: 4.5:1 for text, 3:1 for marks; decoration is exempt. When a
+  check fails, change the color, never the minimum.
+- Figures follow the rules in the design notes: a caption that says what to notice, a
+  sentence instead when a sentence would do, motion only to explain a change, and a
+  version that works without JavaScript.
+
+## Checks
+
+Run `make` to list every command. Start with `make setup`, which installs the locked
+dependencies and enables the git hooks, and `make doctor`, which confirms that Node and npm
+are at their pins (`.nvmrc` and the `engines` in `package.json`), that the dependencies
+match the lockfile, that the private deny list is present, and that the hooks are on.
+
+The hooks (`scripts/hooks/`) refuse a commit whose staged changes or message hold a term
+from the deny list, and a push that would send one anywhere: a tag message, a commit
+message, any version of a file, a path, or a branch or tag name. The push hook also refuses
+`fixup!`, `squash!` and `amend!` commits. It skips only what the remote already has, so a
+push to a new remote scans the whole history. Never skip the hooks with `--no-verify`.
+
+- `make check` runs every check; run it before each commit. So far:
+  - `make typecheck`: `astro check` in strict mode; a warning fails it.
+  - `make lint`: ESLint, for correctness; `make fmt:check`: Prettier, for formatting.
+    `make fmt` formats everything.
+  - `make test`: the unit tests, which hold the fixtures for the entry and address rules.
+  - `make tokens:check`: colors come only from `src/styles/tokens.ts`, every token is used,
+    every `var()` names a token, and the tables in `docs/design.md` match the tokens file.
+  - `make contrast:check`: every color pair declared in the tokens file's `contrast` meets
+    its minimum in both themes, and the measured tables in `docs/design.md` are right.
+  - `make deny:check`: no term from the deny list in any tracked or new file, any path, or
+    the built site. It builds the site first, and reports a hit by the term's line number
+    in the list, never the term.
+  - `make banned:check`: the built site's text, including alt text and descriptions, holds
+    no phrase from `scripts/banned-phrases.txt` (content rule 7).
+  - `make addresses:check`: every address in `src/data/published.json` still resolves in
+    the built site, to a page or a forward.
+  - `make links:check`: every link and reference in the built site resolves, fragments
+    included; nothing loads from another site; no `mailto:` or `tel:` links.
+
+  The entry rules run on every build, so `make build` fails on a broken one.
+
+- `make workflows:check` lints the GitHub workflows with actionlint, shellcheck included,
+  from its pinned Docker image. Run it after changing a workflow; it needs Docker, so
+  `make check` leaves it out.
+
+- `make build` builds the site into `dist/`. `make dev` serves it while you work, and
+  `make preview` serves the built copy.
+- `make fonts` regenerates the font subsets from pinned upstream files, checked by SHA-256.
+  It needs uv and the network; the subsets are committed, so nothing else does.
+- Dependencies are pinned to exact versions. Change one deliberately, with
+  `npm install <package>@<version>`, and commit the lockfile with it.
+
+## Commits
+
+- Follow the `commit-message` skill in `.agents/skills/`: imperative, plain messages.
+- No co-author or "generated with" trailers.
+- Agents never push, never create tags by hand, and never create GitHub releases, issues or
+  pull requests. Matt pushes.
+
+## Releases
+
+One version covers the site.
+
+- **Major:** an address changes, so a saved link breaks.
+- **Minor:** a new page, note or section, or a changed confidence word.
+- **Patch:** fixes that change no address and add nothing.
+
+To release:
+
+1. Set `VERSION`. From v1.0.0, run `make addresses:record`. Run `make check`, and commit
+   (`Release 1.2.0`).
+2. Write the release notes for readers in `notes.md`, which git ignores: what's new, what
+   changed, and any confidence changes with their reasons.
+3. Run `make release VERSION=1.2.0 NOTES=notes.md`. It refuses an uncommitted change or
+   untracked file, a branch other than main, a `VERSION` that doesn't match, a tag that
+   exists, and notes that are empty or hold a deny-list term or banned phrase. Then it runs
+   `make check`, and from v1.0.0 refuses while the address record is incomplete. Only then
+   does it create the annotated tag on `HEAD`, with the notes as its message, Markdown
+   headings kept. It never pushes.
+4. Matt pushes the commit and the tag: `git push origin main v1.2.0`. The `pre-push` hook
+   checks every tag message, commit message and changed file before anything is sent.
+
+The release workflow runs `make check` again, then refuses a tag that isn't annotated or
+doesn't match `VERSION`, notes that fail the checks, and from v1.0.0 an incomplete address
+record (`node scripts/release.ts --verify`). It creates the GitHub release with the tag's
+notes and deploys to Pages. The site changes only on a release.
+
+- Both workflows read the deny list from the `DENY_TERMS` repository secret, and fail
+  without it.
+- The deploy runs only when the `DEPLOY_PAGES` repository variable is `true`. It stays unset
+  until launch (v1.0.0), so nothing deploys before then. At launch, the `github-pages`
+  environment also needs a rule that allows `v*` tags.

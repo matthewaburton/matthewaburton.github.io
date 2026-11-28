@@ -1,0 +1,249 @@
+# Design notes
+
+The rules behind the site's look, and why. The values live in `src/styles/tokens.ts`; this
+file says what they are for and what must stay true when they change. Its token tables must
+match the tokens file, and `make tokens:check` compares them. If a change breaks a rule
+here, change the rule here first, deliberately.
+
+- [Intent](#intent)
+- [Lineage and credit](#lineage-and-credit)
+- [Type](#type)
+- [Color](#color)
+- [Layout: the ruled margin](#layout-the-ruled-margin)
+- [Entries: numbers, confidence, cross-references](#entries-numbers-confidence-cross-references)
+- [Notes](#notes)
+- [Figures](#figures)
+- [Register](#register)
+- [Not in this design](#not-in-this-design)
+
+## Intent
+
+An engineer's working notebook, set like a well-made book. Hierarchy comes from type and a
+ruled margin rather than boxes and color. The margin carries what a reader scans for (labels,
+numbers, dates, confidence); the main column carries what they read; asides sit to the
+right. It should look good, read easily, and say more than a résumé can, without being
+flashy.
+
+## Lineage and credit
+
+The site's form owes a debt to _A Pattern Language_ (Christopher Alexander, Sara Ishikawa,
+Murray Silverstein, with Max Jacobson, Ingrid Fiksdahl-King and Shlomo Angel; Oxford
+University Press, 1977). The debt is credited wherever the form appears: the colophon on
+every page, the Writing index, and the note "Why this site is numbered".
+
+**Borrowed, and made the site's own:**
+
+- Numbered entries that refer to one another. The book orders its numbers by scale; this site
+  numbers in writing order.
+- Honesty about confidence. The book uses asterisks; this site uses words in the margin.
+- A problem-to-solution shape, for notes that state a rule. The book sets it in bold
+  paragraphs; this site uses margin labels.
+- Cream paper, black serif type and a red-orange accent: common book vocabulary, not the
+  book's alone.
+
+**Never used, because they are the book's own:** its cover, its emblem, its typography, a
+frame around the page, diamond dividers, star marks after titles, red dots between words, a
+three-word dotted tagline under the name, an opening "…" context line, and any of its text.
+
+## Type
+
+- **EB Garamond** for everything a reader reads: the name, headings, body, navigation, and
+  labels. Essays are always set in a serif.
+- **Red Hat Mono** for metadata and code: dates, versions, the domain under the name, tags,
+  figure data.
+- Both are self-hosted. Nothing loads from a font service or falls back to the machine's
+  fonts.
+- Each face is subset to what the design uses: Latin through Latin Extended-A, general
+  punctuation and the four arrows; small caps, the four figure styles and case-sensitive
+  forms; and the face's full weight range, so bold is never faked. EB Garamond has an italic;
+  Red Hat Mono doesn't need one. A character or feature outside the subset changes
+  `scripts/fonts.sh` first, then `make fonts`.
+- Labels (margin labels, the confidence words) are small caps with slight tracking. Titles
+  and cross-references are normal case.
+
+The type tokens. Sizes are given in px; the CSS sets them in rem, so they follow the
+reader's font size.
+
+| Token              | Value                       | Use                                                             |
+| ------------------ | --------------------------- | --------------------------------------------------------------- |
+| `font-serif`       | `"EB Garamond", serif`      | Everything a reader reads                                       |
+| `font-mono`        | `"Red Hat Mono", monospace` | Metadata and code                                               |
+| `weight-regular`   | `400`                       | Body text                                                       |
+| `weight-medium`    | `500`                       | The name, titles and headings                                   |
+| `weight-bold`      | `600`                       | Strong emphasis                                                 |
+| `text-meta`        | `12.5px`                    | Metadata in Red Hat Mono: dates, versions, the domain, tags     |
+| `text-aside`       | `16px`                      | Asides, captions, the theme switch                              |
+| `text-label`       | `17px`                      | Margin labels, confidence words, cross-references, the colophon |
+| `text-summary`     | `19.5px`                    | Entry summaries, navigation                                     |
+| `text-body`        | `21px`                      | Essay body                                                      |
+| `text-lede`        | `23px`                      | The italic summary under a title                                |
+| `text-heading`     | `25px`                      | Section headings, entry titles                                  |
+| `text-number`      | `34px`                      | Entry numbers in lists                                          |
+| `text-name`        | `36px`                      | The name in the header                                          |
+| `text-title`       | `48px`                      | Note titles and the home opening                                |
+| `text-number-page` | `60px`                      | The number on an entry's own page                               |
+| `leading-tight`    | `1`                         | The name, entry numbers                                         |
+| `leading-title`    | `1.08`                      | Titles                                                          |
+| `leading-heading`  | `1.25`                      | Section headings, entry titles                                  |
+| `leading-lede`     | `1.45`                      | The italic summary                                              |
+| `leading-summary`  | `1.5`                       | Entry summaries, asides                                         |
+| `leading-body`     | `1.66`                      | Body text                                                       |
+| `tracking-label`   | `0.07em`                    | Small caps                                                      |
+| `tracking-title`   | `-0.012em`                  | The name and titles                                             |
+| `measure-title`    | `15em`                      | The longest a title line runs                                   |
+| `measure-lede`     | `30em`                      | The longest an italic summary line runs                         |
+| `measure-body`     | `33em`                      | The longest a body line runs                                    |
+
+The scale consolidates the approved mockups' sizes. The home opening (50px) and note titles
+(48px) share `text-title`; navigation (19px) and entry summaries (19.5px) share
+`text-summary`; metadata (12.5–13px) is 12.5px; and confidence words take the label size
+wherever they appear.
+
+## Color
+
+The paper and ink come from Critical Rhino's palette (White `#F7EEDC`, Black `#202020`), so
+the site and Matt's theme are related without one copying the other. A yellower "book" cream
+was tried and rejected as too close to the book's cover. In the CSS, each color is
+`--color-` followed by its token's name.
+
+| Token    | Light     | Dark      | Use                                      |
+| -------- | --------- | --------- | ---------------------------------------- |
+| `paper`  | `#F7EEDC` | `#202020` | Page ground                              |
+| `paper2` | `#EFE4CD` | `#2A2826` | Figures, inline code, highlighted rows   |
+| `rule`   | `#E2D5BD` | `#3A3631` | Hairlines between rows (decoration)      |
+| `margin` | `#CF5A2C` | `#9E4A28` | The ruled margin line (decoration)       |
+| `ink`    | `#1C1A17` | `#F3EAD3` | Text                                     |
+| `ink2`   | `#5A534C` | `#ADA597` | Secondary text, cross-references, asides |
+| `accent` | `#A63C14` | `#F08B5E` | Numbers, margin labels                   |
+| `green`  | `#446902` | `#8DBB5A` | _settled_; active                        |
+| `blue`   | `#3F5A7E` | `#8EA8CC` | Links; _holding_; asides' labels         |
+
+**Contrast, measured** (WCAG 2 formula). Every text token passes 4.5:1 on both surfaces it can
+land on, in both themes. The tokens file declares which colors land on which surfaces, and
+`make contrast:check` measures every pair: it fails a pair below its minimum, and fails
+these tables if a ratio here, rounded to two places, differs from the measurement.
+
+| On              | `ink` | `ink2` | `accent` | `green` | `blue` |
+| --------------- | ----- | ------ | -------- | ------- | ------ |
+| `paper`, light  | 15.06 | 6.56   | 5.56     | 5.58    | 6.12   |
+| `paper2`, light | 13.77 | 6.00   | 5.08     | 5.10    | 5.60   |
+| `paper`, dark   | 13.59 | 6.68   | 6.64     | 7.28    | 6.69   |
+| `paper2`, dark  | 12.25 | 6.02   | 5.99     | 6.57    | 6.03   |
+
+**Code** uses Critical Rhino's readable tones, on a ground of its own:
+
+| Token          | Light     | Dark      | Use         |
+| -------------- | --------- | --------- | ----------- |
+| `code-bg`      | `#EFE4CD` | `#1A1918` | Code blocks |
+| `code-text`    | `#1C1A17` | `#F7EEDC` | Code        |
+| `code-comment` | `#446902` | `#76A041` | Comments    |
+| `code-type`    | `#3F5A7E` | `#7895BC` | Types       |
+| `code-string`  | `#A7354A` | `#E66E72` | Strings     |
+| `code-number`  | `#844B73` | `#BD80AA` | Numbers     |
+
+| On               | `code-text` | `code-comment` | `code-type` | `code-string` | `code-number` |
+| ---------------- | ----------- | -------------- | ----------- | ------------- | ------------- |
+| `code-bg`, light | 13.77       | 5.10           | 5.60        | 5.12          | 5.15          |
+| `code-bg`, dark  | 15.23       | 5.75           | 5.70        | 5.72          | 5.71          |
+
+Minimums are fixed: 4.5:1 for text, 3:1 for marks; decoration (rules, the margin line) is
+exempt. When a pair fails, change the color, never the minimum.
+
+## Layout: the ruled margin
+
+- Every row has three columns: a **margin** (150px, right-aligned), the **main column**
+  (behind a 1px line in `margin`), and an **aside** (at least 200px).
+- The margin holds labels in small caps, entry numbers, confidence words, dates and
+  versions. The aside holds short notes, legends, sidenotes and "connects to" blocks.
+- Rows are separated by hairlines in `rule`.
+- At phone width the margin moves above the main column, the margin line goes, and asides
+  follow the content.
+- Light and dark themes follow `prefers-color-scheme`; a control in the navigation switches
+  them, and the choice is remembered. Choosing the system's own theme again forgets the
+  choice. Without JavaScript the control is hidden and the system setting applies.
+
+The layout tokens. Where a token has a phone value, it applies at or below `layout-phone`.
+
+| Token                 | Wide     | Phone  | Use                                                |
+| --------------------- | -------- | ------ | -------------------------------------------------- |
+| `layout-page`         | `1180px` |        | The widest the page runs                           |
+| `layout-page-pad`     | `32px`   | `20px` | Space at the page's sides                          |
+| `layout-margin`       | `150px`  | `100%` | The margin column                                  |
+| `layout-margin-align` | `right`  | `left` | How the margin's text aligns                       |
+| `layout-gutter`       | `24px`   |        | Space between the margin's text and the ruled line |
+| `layout-line`         | `1px`    | `0`    | The ruled margin line                              |
+| `layout-main-min`     | `480px`  |        | The main column's starting width                   |
+| `layout-main-pad`     | `36px`   | `0`    | Space on either side of the main column's text     |
+| `layout-aside-min`    | `200px`  |        | The aside's narrowest width                        |
+| `layout-hairline`     | `1px`    |        | Hairlines between rows, and borders                |
+| `layout-phone`        | `680px`  |        | At or below this width, the phone values apply     |
+
+Spacing, controls and motion:
+
+| Token            | Value        | Use                                                                |
+| ---------------- | ------------ | ------------------------------------------------------------------ |
+| `space-1`        | `4px`        | A title to its summary; inline code's padding                      |
+| `space-2`        | `8px`        | A number to its confidence word; a summary to its references       |
+| `space-3`        | `12px`       | Between short paragraphs, such as the colophon's                   |
+| `space-4`        | `16px`       | Between paragraphs; gaps in the header                             |
+| `space-5`        | `24px`       | Padding within a row; space under a title                          |
+| `space-6`        | `32px`       | Above a section heading                                            |
+| `space-7`        | `48px`       | Around the opening                                                 |
+| `control-min`    | `44px`       | The least height of a button or other control                      |
+| `control-radius` | `2px`        | A control's corners                                                |
+| `motion-ease`    | `0.25s ease` | Color easing between states; a reduced-motion setting turns it off |
+
+## Entries: numbers, confidence, cross-references
+
+- **Numbers** are given in writing order, never reused, never changed. A withdrawn entry keeps
+  its number and gets a short "withdrawn" page. Groups (notes, projects, lab) never own a
+  range of numbers; the page groups them.
+- **Addresses** use readable names (`/notes/measure-a-color-where-its-drawn/`) and never
+  change once published; if one must, the old address forwards. A short form (`/2`) may
+  forward to the readable one.
+- **Confidence** is one of three words, shown in the margin under the number and atop each
+  note as "Confidence: _settled_." with one sentence of reason:
+  - _settled_ (green): tested, stated without reservation
+  - _holding_ (blue): supported so far, still under test
+  - _open_ (`ink2`): a working position, not yet resolved
+
+  Notes and lab entries carry confidence. Projects do not.
+
+- **Cross-references** read "Critical Rhino (1)": the title in normal case, the number in
+  parentheses, linked to the entry's address. In lists they follow an arrow; on an entry's
+  own page they sit in the aside under "connects to".
+
+## Notes
+
+- A note opens with its number and confidence in the margin, a title, an italic summary,
+  and the confidence line.
+- Notes that state a rule may use the margin labels _problem_ and _therefore_, with the
+  statements in the main column at a larger size, in regular weight. Other notes don't.
+- Project pages use a plain problem → approach shape, with labels in the margin.
+- A note closes with "connects to" in the margin and a sentence that links onward.
+
+## Figures
+
+- Every figure has a caption that says what to notice.
+- If a sentence would do, use the sentence.
+- Motion only explains a change: color eases between states, nothing animates on load, and
+  reduced-motion settings turn it off.
+- Every figure works without JavaScript, at least as a static image with its caption.
+- Interactive controls are real buttons, at least 44px tall, with visible selected states.
+- A red-orange note in the aside may comment on the figure's current state (for example,
+  "fails here"), in Red Hat Mono.
+
+## Register
+
+Formal and considered, never chatty, in every label and line of copy. "Confidence", not "How
+sure I am"; "Current work", not "What I'm on"; "Projects", not "Things I've built". Plain
+words, short sentences, no boilerplate.
+
+## Not in this design
+
+Anything on the "never used" list above; icons beside headings; photos of Matt; skill bars or
+ratings; a drawn timeline of job history; gradients; cards with colored left borders; emoji;
+animation for its own sake;
+a PDF résumé; any contact detail beyond LinkedIn and GitHub; Google Analytics, or anything
+else that sets cookies or needs a consent banner. Visits are counted without cookies
+(GoatCounter), and the colophon says so.

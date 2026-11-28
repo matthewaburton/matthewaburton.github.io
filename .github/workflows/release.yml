@@ -1,0 +1,66 @@
+# On an annotated vX.Y.Z tag: check everything again, check the tag and its notes as make
+# release did, and create the GitHub release with the tag's message as its notes. The
+# deploy to GitHub Pages stays off until launch. AGENTS.md has the release steps.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      # checkout fetches the tagged commit, not the tag object; fetch the tag itself so its
+      # message (the release notes) is here.
+      - name: Fetch the tag
+        run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Write the deny list from its secret
+        env:
+          DENY_TERMS: ${{ secrets.DENY_TERMS }}
+        run: scripts/deny-list-from-secret.sh
+      - run: make setup:npm
+      - run: make check
+      - name: Check the tag matches VERSION, is annotated, and carries clean notes
+        run: node scripts/release.ts --verify "$GITHUB_REF_NAME" "$RUNNER_TEMP/notes.md"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" --verify-tag
+          --title "mattburton.dev ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+      - uses: actions/configure-pages@v6
+        if: vars.DEPLOY_PAGES == 'true'
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  # Off until launch: it runs only when the DEPLOY_PAGES repository variable is true. The
+  # github-pages environment allows main by default, so it needs a v* tag rule too.
+  pages:
+    needs: release
+    if: vars.DEPLOY_PAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

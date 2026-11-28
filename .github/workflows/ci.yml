@@ -1,0 +1,31 @@
+# Every check on every push and pull request. The deny list is private, so it comes from
+# the DENY_TERMS repository secret; without it the check fails instead of passing.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Write the deny list from its secret
+        env:
+          DENY_TERMS: ${{ secrets.DENY_TERMS }}
+        run: scripts/deny-list-from-secret.sh
+      - run: make setup:npm
+      - run: make check

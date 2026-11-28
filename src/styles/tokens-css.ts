@@ -1,0 +1,90 @@
+/**
+ * Turns the design tokens into CSS custom properties, and lists them for the checks.
+ *
+ * Colors take their light values by default and their dark values when the reader's system
+ * prefers dark, unless the theme switch has chosen; the switch sets data-theme on <html>.
+ * Layout tokens take their phone values at or below the phone width.
+ */
+
+import * as t from "./tokens.ts"
+
+export interface Token {
+  /** The name in docs/design.md's tables. */
+  doc: string
+  /** The CSS custom property, or null for a value used only in a media query. */
+  property: string | null
+  /** As the tables give them: [value], [light, dark] or [wide, phone]. */
+  values: readonly string[]
+}
+
+function group(prefix: string, entries: Record<string, string>): Token[] {
+  return Object.entries(entries).map(([name, value]) => ({
+    doc: `${prefix}-${name}`,
+    property: `--${prefix}-${name}`,
+    values: [value],
+  }))
+}
+
+/** Every token, in the order the tokens file declares them. */
+export function tokens(): Token[] {
+  return [
+    ...Object.entries(t.color).map(([name, v]) => ({
+      doc: name,
+      property: `--color-${name}`,
+      values: [v.light, v.dark],
+    })),
+    ...group("font", t.font),
+    ...group("weight", t.weight),
+    ...group("text", t.text),
+    ...group("leading", t.leading),
+    ...group("tracking", t.tracking),
+    ...group("measure", t.measure),
+    ...group("space", t.space),
+    ...Object.entries(t.layout).map(([name, v]: [string, { wide: string; phone?: string }]) => ({
+      doc: `layout-${name}`,
+      property: `--layout-${name}`,
+      values: v.phone === undefined ? [v.wide] : [v.wide, v.phone],
+    })),
+    { doc: "layout-phone", property: null, values: [t.phoneWidth] },
+    ...group("control", t.control),
+    ...group("motion", t.motion),
+  ]
+}
+
+const ROOT_FONT_SIZE = 16
+
+/** A px length becomes rem, so it scales with the reader's font size; 2px or less stays. */
+function toCss(value: string, unit = "rem"): string {
+  return value.replace(/(\d*\.?\d+)px\b/g, (match, n: string) => {
+    const px = Number(n)
+    return px <= 2 ? match : `${Number((px / ROOT_FONT_SIZE).toFixed(5))}${unit}`
+  })
+}
+
+function block(selector: string, lines: string[], indent = ""): string {
+  return `${indent}${selector} {\n${lines.map(l => `${indent}  ${l}`).join("\n")}\n${indent}}`
+}
+
+/** The stylesheet that defines every token. */
+export function tokensCss(): string {
+  const colors = (theme: "light" | "dark") => [
+    `color-scheme: ${theme};`,
+    ...Object.entries(t.color).map(([name, v]) => `--color-${name}: ${v[theme]};`),
+  ]
+  const all = tokens().filter(token => token.property !== null)
+  const base = all
+    .filter(token => !token.property!.startsWith("--color-"))
+    .map(token => `${token.property}: ${toCss(token.values[0]!)};`)
+  const phone = Object.entries(t.layout as Record<string, { wide: string; phone?: string }>)
+    .filter(([, v]) => v.phone !== undefined)
+    .map(([name, v]) => `--layout-${name}: ${toCss(v.phone!)};`)
+
+  return [
+    block(":root", [...colors("light"), ...base]),
+    block(':root[data-theme="dark"]', colors("dark")),
+    `@media (prefers-color-scheme: dark) {\n${block(':root:not([data-theme="light"])', colors("dark"), "  ")}\n}`,
+    // Media queries can't read custom properties, so the phone width is written in here.
+    `@media (max-width: ${toCss(t.phoneWidth, "em")}) {\n${block(":root", phone, "  ")}\n}`,
+    `@media (prefers-reduced-motion: reduce) {\n${block(":root", ["--motion-ease: 0s;"], "  ")}\n}`,
+  ].join("\n\n")
+}

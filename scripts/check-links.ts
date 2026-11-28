@@ -1,0 +1,145 @@
+// make links:check: the built site's links and references, checked without the network.
+//
+// - Every internal link, stylesheet, script, image and CSS url() exists, and so does any
+//   #fragment it names. Internal links to pages end in a slash, like every address.
+// - Nothing loads from another site: no font, stylesheet, script or image. A plain <a> link
+//   to another site is fine; it is never fetched here.
+// - No mailto: or tel: links (content rule 8), and no javascript: links.
+
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { join, relative, sep } from "node:path"
+import { decodeEntities, walk } from "./lib/html.ts"
+
+const ROOT = join(import.meta.dirname, "..")
+const DIST = join(ROOT, "dist")
+const SITE = "https://mattburton.dev"
+
+if (!existsSync(DIST)) {
+  console.error("links:check: dist/ not found; run make build first")
+  process.exit(1)
+}
+
+const files = walk(DIST)
+const pages = files.filter(file => file.endsWith(".html"))
+
+/** The address a built file is served at: dist/notes/a/index.html is /notes/a/. */
+function addressOf(file: string): string {
+  const path = "/" + relative(DIST, file).split(sep).join("/")
+  return path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path
+}
+
+/** The built file an address is served from, or null. */
+function fileFor(pathname: string): string | null {
+  const candidate = join(DIST, decodeURIComponent(pathname))
+  if (pathname.endsWith("/"))
+    return existsSync(join(candidate, "index.html")) ? join(candidate, "index.html") : null
+  return existsSync(candidate) && statSync(candidate).isFile() ? candidate : null
+}
+
+const idsCache = new Map<string, Set<string>>()
+function idsIn(file: string): Set<string> {
+  let ids = idsCache.get(file)
+  if (!ids) {
+    const html = readFileSync(file, "utf8")
+    ids = new Set(
+      [...html.matchAll(/\s(?:id|name)\s*=\s*"([^"]*)"/g)].map(m => decodeEntities(m[1]!)),
+    )
+    idsCache.set(file, ids)
+  }
+  return ids
+}
+
+interface Reference {
+  /** Where it was found: the built file and what holds it. */
+  where: string
+  url: string
+  /** Whether merely viewing the page fetches it (true for everything but <a> links). */
+  loads: boolean
+  base: string
+}
+
+const references: Reference[] = []
+
+for (const page of pages) {
+  const html = readFileSync(page, "utf8")
+  const base = addressOf(page)
+  const where = relative(ROOT, page)
+  for (const tag of html.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)) {
+    const name = tag[1]!.toLowerCase()
+    for (const attr of tag[2]!.matchAll(
+      /\s(href|src|srcset|poster|action|xlink:href)\s*=\s*"([^"]*)"/gi,
+    )) {
+      const value = decodeEntities(attr[2]!.trim())
+      const urls =
+        attr[1]!.toLowerCase() === "srcset"
+          ? value.split(",").map(part => part.trim().split(/\s+/)[0]!)
+          : [value]
+      for (const url of urls)
+        references.push({ where: `${where} <${name} ${attr[1]}>`, url, loads: name !== "a", base })
+    }
+    for (const style of tag[2]!.matchAll(/\sstyle\s*=\s*"([^"]*)"/gi)) {
+      for (const url of cssUrls(decodeEntities(style[1]!))) {
+        references.push({ where: `${where} <${name} style>`, url, loads: true, base })
+      }
+    }
+  }
+  for (const style of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const url of cssUrls(style[1]!))
+      references.push({ where: `${where} <style>`, url, loads: true, base })
+  }
+}
+for (const sheet of files.filter(file => file.endsWith(".css"))) {
+  for (const url of cssUrls(readFileSync(sheet, "utf8"))) {
+    references.push({ where: relative(ROOT, sheet), url, loads: true, base: addressOf(sheet) })
+  }
+}
+
+function cssUrls(css: string): string[] {
+  return [
+    ...[...css.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g)].map(m => m[2]!),
+    ...[...css.matchAll(/@import\s+(["'])([^"']+)\1/g)].map(m => m[2]!),
+  ]
+}
+
+const problems: string[] = []
+for (const ref of references) {
+  const { url, where } = ref
+  if (url === "" || url.startsWith("data:")) continue
+  if (/^(mailto|tel):/i.test(url)) {
+    problems.push(`${where}: ${url.split(":")[0]} link; contact is LinkedIn and GitHub only`)
+    continue
+  }
+  if (/^javascript:/i.test(url)) {
+    problems.push(`${where}: javascript: link; use a button`)
+    continue
+  }
+  const resolved = new URL(url, SITE + ref.base)
+  if (resolved.origin !== SITE) {
+    if (ref.loads) problems.push(`${where}: loads ${url} from another site; serve it from this one`)
+    continue
+  }
+  const target = fileFor(resolved.pathname)
+  if (!target) {
+    const hint =
+      !resolved.pathname.endsWith("/") && fileFor(resolved.pathname + "/")
+        ? "; addresses end in a slash"
+        : ""
+    problems.push(`${where}: ${url} doesn't exist in the built site${hint}`)
+    continue
+  }
+  const fragment = decodeURIComponent(resolved.hash.slice(1))
+  if (fragment && target.endsWith(".html") && !idsIn(target).has(fragment)) {
+    problems.push(
+      `${where}: ${url} names #${fragment}, which ${relative(ROOT, target)} doesn't have`,
+    )
+  }
+}
+
+if (problems.length > 0) {
+  console.error(problems.map(problem => `  ${problem}`).join("\n"))
+  console.error(`links:check: ${problems.length} problem(s)`)
+  process.exit(1)
+}
+console.log(
+  `links:check: ${references.length} references in ${pages.length} page(s) resolve, and nothing loads from another site`,
+)

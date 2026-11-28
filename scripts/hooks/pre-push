@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a push that would send a term from the private deny list, or a fixup!, squash!
+# or amend! commit (scripts/check-push.ts). Enabled by make setup:hooks.
+exec node scripts/check-push.ts "$@"

@@ -1,0 +1,71 @@
+---
+// Switches between the light and dark themes. The site follows the reader's system
+// setting until they choose; the choice is remembered in this browser. Choosing the
+// system's own theme again forgets the choice, so the site follows the system once more.
+// Without JavaScript the button stays hidden and the system setting applies.
+---
+
+<button type="button" class="theme-switch label" data-theme-switch hidden>
+  dark
+</button>
+
+<script>
+  const STORAGE_KEY = "theme"
+  const root = document.documentElement
+  const system = window.matchMedia("(prefers-color-scheme: dark)")
+  const button = document.querySelector<HTMLButtonElement>("[data-theme-switch]")
+
+  const systemTheme = () => (system.matches ? "dark" : "light")
+  const current = () => root.dataset.theme ?? systemTheme()
+  const other = () => (current() === "dark" ? "light" : "dark")
+
+  function remember(theme: string | null) {
+    try {
+      if (theme === null) localStorage.removeItem(STORAGE_KEY)
+      else localStorage.setItem(STORAGE_KEY, theme)
+    } catch {
+      // Storage can be blocked; the switch still works for this page.
+    }
+  }
+
+  function render() {
+    if (!button) return
+    button.textContent = other()
+    button.setAttribute("aria-label", `Switch to the ${other()} theme`)
+  }
+
+  if (button) {
+    button.addEventListener("click", () => {
+      const next = other()
+      if (next === systemTheme()) {
+        delete root.dataset.theme
+        remember(null)
+      } else {
+        root.dataset.theme = next
+        remember(next)
+      }
+      render()
+    })
+    system.addEventListener("change", render)
+    render()
+    button.hidden = false
+  }
+</script>
+
+<style>
+  .theme-switch {
+    min-height: var(--control-min);
+    padding: 0 var(--space-4);
+    border: var(--layout-hairline) solid var(--color-rule);
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--color-ink);
+    font-family: inherit;
+    font-size: var(--text-aside);
+    cursor: pointer;
+  }
+
+  .theme-switch:hover {
+    color: var(--color-accent);
+  }
+</style>

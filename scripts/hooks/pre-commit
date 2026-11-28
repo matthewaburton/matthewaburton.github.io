@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a commit whose staged changes hold a term from the private deny list.
+# Enabled by make setup:hooks (git config core.hooksPath scripts/hooks).
+exec node scripts/check-deny.ts --staged
