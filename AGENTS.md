@@ -6,7 +6,8 @@ this file. Read it before changing anything.
 ## What this is
 
 The source for Matt Burton's site, [mattburton.dev](https://mattburton.dev). Phase 0, the
-foundation, is under way; nothing is published yet.
+foundation, is complete (v0.1.0), and Phase 1, the calling card, is next; nothing is
+published yet.
 [`planning/roadmap.md`](planning/roadmap.md) is the plan, and
 [`docs/design.md`](docs/design.md) is the approved design.
 
