@@ -1,0 +1,112 @@
+---
+import Inline from "../components/Inline.astro"
+import Base from "../layouts/Base.astro"
+import experienceData from "../data/experience.json"
+import { formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
+
+// Every role in the résumé export: dates in the margin, the organization, each position,
+// then the line the export carries for it. No timeline is drawn (docs/design.md).
+
+const experience = loadExperience(experienceData)
+const { title, entries } = rolesOf(experience)
+const sameSpan = (p: { from: string; to: string }, r: { from: string; to: string }) =>
+  p.from === r.from && p.to === r.to
+---
+
+<Base title={`${title} – Matt Burton`} nav={[]}>
+  <section class="row section hero">
+    <div class="col-margin label">work</div>
+    <div class="col-main">
+      <h1 class="title">{title}</h1>
+    </div>
+    <div class="col-aside"></div>
+  </section>
+
+  {entries.map(role => (
+    <article id={role.id} class="row section role">
+      <div class="col-margin dates meta">
+        <span>{formatMonth(role.from)} –</span> <span>{formatMonth(role.to)}</span>
+      </div>
+      <div class="col-main">
+        <h2 class="heading">{role.organization}</h2>
+        {role.positions.map(p => (
+          <p class="position">
+            {p.title}
+            {!sameSpan(p, role) && (
+              <span class="meta">
+                {formatMonth(p.from)} – {formatMonth(p.to)}
+              </span>
+            )}
+          </p>
+        ))}
+        {role.bullets.map(b => (
+          <p class="line">
+            <Inline text={b.text} />
+          </p>
+        ))}
+      </div>
+      <div class="col-aside" />
+    </article>
+  ))}
+</Base>
+
+<style>
+  .hero .col-main {
+    padding-top: var(--space-7);
+    padding-bottom: var(--space-5);
+  }
+
+  .title {
+    margin: 0;
+    max-width: var(--measure-title);
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-title);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .heading {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-heading);
+  }
+
+  /* The margin's text sits on the main column's first baseline. At phone width the two
+     wrap onto separate lines, where this changes nothing. */
+  .row > .col-margin,
+  .row > .col-main {
+    align-self: baseline;
+  }
+
+  /* Dates are metadata, in the secondary ink; each date stays on one line. */
+  .dates {
+    color: var(--color-ink2);
+  }
+
+  .dates span {
+    white-space: nowrap;
+  }
+
+  /* A position's own dates follow its title, or wrap whole onto the next line. */
+  .position {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-2);
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  .position .meta {
+    white-space: nowrap;
+  }
+
+  .line {
+    margin: var(--space-3) 0 0;
+    max-width: var(--measure-body);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+</style>

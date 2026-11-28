@@ -1,0 +1,30 @@
+---
+// A text from the résumé export, with its two inline forms rendered: `code` spans and
+// [text](url) links. Everything else is literal text (parseInline in src/lib/experience.ts).
+
+import { parseInline } from "../lib/experience.ts"
+
+interface Props {
+  text: string
+}
+
+const parts = parseInline(Astro.props.text)
+---
+
+{parts.map(part =>
+  part.kind === "code" ? (
+    <code>{part.text}</code>
+  ) : part.kind === "link" ? (
+    <a href={part.href}>{part.text}</a>
+  ) : (
+    part.text
+  ),
+)}
+
+<style>
+  code {
+    padding: 0 var(--space-1);
+    background: var(--color-paper2);
+    font-size: 0.78em;
+  }
+</style>

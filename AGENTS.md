@@ -32,7 +32,7 @@ src/data/             published.json: every entry number and address ever publis
 src/layouts/          page layouts
 src/lib/              shared code (version.ts reads VERSION)
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css
-src/components/       components (ThemeSwitch.astro)
+src/components/       components (ThemeSwitch.astro; Inline.astro renders the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
@@ -135,9 +135,9 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 
 ## Experience
 
-- `src/data/experience.json` is the résumé export's `site` profile. Never edit it by hand:
-  change the résumé repository, then run `make experience:import RESUME=<its checkout>`,
-  which copies the export byte for byte.
+- `src/data/experience.json` is the résumé export's `site` profile, which the Experience
+  page renders. Never edit it by hand: change the résumé repository, then run
+  `make experience:import RESUME=<its checkout>`, which copies the export byte for byte.
   The checkout's path is given on the command line or in the environment, never committed.
 - The import refuses a missing export, and never falls back to the copy committed here. It
   also refuses a draft, an unknown `schemaVersion`, any section or field the site doesn't
@@ -147,8 +147,9 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   (`org.bullet@0123abcd`; `org@0123abcd` cites an entry's titles and dates). On import and
   on every build, a cited bullet that is gone or reworded fails, naming the copy, the
   bullet and its new fingerprint. Content rule 4 says when a citation may change.
-- A bullet the copy cites but the site doesn't show is in the export's `citable` list as
-  its id and fingerprint, never its text, and the check covers it the same way.
+- The page shows each role with one line. A bullet the copy cites but the page doesn't show
+  is in the export's `citable` list as its id and fingerprint, never its text, and the
+  check covers it the same way.
 
 ## Design
 
