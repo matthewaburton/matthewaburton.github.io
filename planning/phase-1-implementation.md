@@ -20,12 +20,14 @@ into the commit it fixes; pushed history is never rewritten. Nothing deploys unt
   in a tracked file. It refuses a file marked `draft: true`, an unknown `schemaVersion`, or
   a section the site doesn't render, and fails loudly when the file is missing, never
   falling back to the committed copy.
-- Every section the export carries is rendered, or the `site` profile drops it. The project
-  pages cover open-source work, so the profile drops its Open Source section first.
+- Every section the export carries is rendered, or the `site` profile drops it: the project
+  pages cover open-source work, so the profile drops its Open Source section, and Experience
+  shows no skills. The profile selects one line per role; a bullet the copy cites but the
+  page doesn't show travels as its fingerprint alone (`citable`).
 - The drift check: on import and on every build, a cited ID that is missing, or whose
   fingerprint differs, fails the build, naming the copy, the bullet and the new fingerprint.
   Titles and dates can be cited too, as the phase document describes.
-- `/experience/` renders every role in the export as a list, in the site's design. The
+- `/experience/` renders every role in the export with its one line, in the site's design. The
   renderer parses the export's two inline forms, `` `code` `` and `[text](url)`, and
   nothing else.
 - **Done when** each refusal, and a planted drift (a renamed bullet and a reworded one),

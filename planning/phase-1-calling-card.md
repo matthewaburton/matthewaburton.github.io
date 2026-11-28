@@ -11,7 +11,7 @@ system already enforced.
 | Writing index                   | `/notes/`                           | Every numbered entry in writing order, filterable by kind; select one to highlight what it connects to.                                  |
 | Note: why this site is numbered | `/notes/why-this-site-is-numbered/` | The credit to _A Pattern Language_, and what the site borrows and leaves alone. Ships with the launch.                                   |
 | Project pages                   | `/projects/<slug>/`                 | One per project: problem, approach, a diagram where one helps, cross-references.                                                         |
-| Experience                      | `/experience/`                      | Rendered from the résumé export: every role, as a list.                                                                                  |
+| Experience                      | `/experience/`                      | Rendered from the résumé export: every role, with one line each.                                                                         |
 | Current work                    | `/now/`                             | What is active, on hold and released. Also summarized on the home page.                                                                  |
 | Lab                             | on the home page and index          | Private projects in development, described but never linked.                                                                             |
 
@@ -123,15 +123,18 @@ page's front matter.
   the résumé's summary stays worded for résumé readers.
 - The project pages cover open-source work, so Experience doesn't repeat it: the `site`
   profile drops the export's Open Source entries (Matt, 2026-11-28).
+- Experience shows each role with one line, the bullet the `site` profile selects for it,
+  and no skills section (Matt, 2026-11-28). Copy may still cite a bullet the page doesn't
+  show: the export carries it in `citable` as its id and fingerprint, without its text, and
+  the drift check treats it like any other.
 - The JSON carries two inline forms (`` `code` `` and `[text](url)`); the renderer parses
   exactly those and nothing else.
 - The export never contains contact details, and the site adds none.
 - Matt approved the `site` profile and cleared its hold on 2026-11-27, so the export is
-  real. It carries every fact in the opening's approved paragraphs, including two site-only
-  bullets: the engine bullet that keeps its timing ("before the platform's vendor shipped a
-  tool of its own") and the fuller street-view bullet. It also carries the outcome bullets
-  and the current-focus bullet behind the rewritten experience paragraph, and two more
-  site-only versions of bullets. The site renders the export's dates as given.
+  real. Every bullet the opening's approved paragraphs cite is in it, shown or as a
+  fingerprint, including the site-only engine bullet that keeps its timing ("before the
+  platform's vendor shipped a tool of its own") and the fuller street-view bullet. The site
+  renders the export's dates as given.
 
 ## Projects at launch
 

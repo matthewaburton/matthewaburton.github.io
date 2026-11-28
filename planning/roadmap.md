@@ -99,6 +99,7 @@ Recorded so they are not reopened by accident. Dates are when Matt decided.
 | Home page opening and headline, "I build teams, and I build with them." ([text in Phase 1](phase-1-calling-card.md))                      | 2026-11-27 |
 | Projects at launch: Critical Rhino, typograms, xmind-mcp, golem, sheets-mcp, trello-mcp, logging, agent-skills, predictioneers-game-skill | 2026-11-28 |
 | Experience omits the export's Open Source section; the project pages cover open-source work                                               | 2026-11-28 |
+| Experience shows one line per role and no skills; a cited bullet it doesn't show travels as its fingerprint alone                         | 2026-11-28 |
 | GoatCounter's script is served from the site; its counter is the only outside address a page contacts                                     | 2026-11-28 |
 
 ## Open questions
