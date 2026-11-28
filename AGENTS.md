@@ -62,6 +62,12 @@ Keep this layout current: update it in the change that adds, moves or removes a 
   reason in `.private/`. The deny list can't catch this, so read for it before every push.
 - **Release notes are public the moment a tag is pushed.** Tag only with `make release`,
   which checks the notes first.
+- **Push only from a checkout where `make doctor` passes,** with the hooks on and the deny
+  list present. The hooks are what check a push before it leaves: a clone without them, or
+  an edit made on github.com, reaches the remote unchecked, and CI finds a problem only
+  once it is public. So never edit files on github.com.
+- **CI's copy of the deny list is the `DENY_TERMS` repository secret.** After changing the
+  list, update the secret with `make deny:secret`.
 - No personal paths, email addresses, phone numbers or machine-specific settings in tracked
   files.
 - When unsure whether something may be published, ask. Never guess.

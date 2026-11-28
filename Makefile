@@ -20,7 +20,7 @@ ACTIONLINT := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d352
 DENYLIST ?= $(dir $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)).private/deny-terms.txt
 
 .PHONY: help \
-        setup setup\:npm setup\:hooks doctor \
+        setup setup\:npm setup\:hooks doctor deny\:secret \
         dev build preview fonts \
         check typecheck lint fmt fmt\:check test tokens\:check contrast\:check \
         deny\:check banned\:check addresses\:check links\:check workflows\:check \
@@ -97,6 +97,10 @@ doctor: ## Check Node and npm are at their pins, the dependencies are as locked,
 	if [ -n "$$v" ]; then ok "Docker $$v (only make workflows:check needs it)"; \
 	else printf '  \033[33m--\033[0m    %s\n' "Docker not installed (only make workflows:check needs it)"; fi; \
 	exit $$fail
+
+deny\:secret: ## Copy the private deny list to the DENY_TERMS repository secret, after changing it (needs gh)
+	@gh secret set DENY_TERMS < "$(DENYLIST)"
+	@echo "deny:secret: CI now checks against the current deny list"
 
 #------------------------------------------------------------------------------
 # Site
