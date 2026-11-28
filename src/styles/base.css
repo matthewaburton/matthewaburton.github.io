@@ -86,3 +86,11 @@ code,
   line-height: var(--leading-summary);
   color: var(--color-ink2);
 }
+
+/* An empty margin or aside takes no height, so at phone width, where the columns stack,
+   it adds no space above or below the main column. */
+.col-margin:empty,
+.col-aside:empty {
+  padding-top: 0;
+  padding-bottom: 0;
+}
