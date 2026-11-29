@@ -1,4 +1,80 @@
 {
-  "entries": [],
-  "addresses": []
+  "entries": [
+    {
+      "number": 1,
+      "id": "xmind-mcp"
+    },
+    {
+      "number": 2,
+      "id": "sheets-mcp"
+    },
+    {
+      "number": 3,
+      "id": "agent-skills"
+    },
+    {
+      "number": 4,
+      "id": "golem"
+    },
+    {
+      "number": 5,
+      "id": "trello-mcp"
+    },
+    {
+      "number": 6,
+      "id": "typograms"
+    },
+    {
+      "number": 7,
+      "id": "predictioneers-game-skill"
+    },
+    {
+      "number": 8,
+      "id": "logging"
+    },
+    {
+      "number": 9,
+      "id": "kerando"
+    },
+    {
+      "number": 10,
+      "id": "mundology"
+    },
+    {
+      "number": 11,
+      "id": "critical-rhino"
+    },
+    {
+      "number": 12,
+      "id": "why-this-site-is-numbered"
+    }
+  ],
+  "addresses": [
+    "/",
+    "/1/",
+    "/10/",
+    "/11/",
+    "/12/",
+    "/2/",
+    "/3/",
+    "/4/",
+    "/5/",
+    "/6/",
+    "/7/",
+    "/8/",
+    "/9/",
+    "/experience/",
+    "/notes/",
+    "/notes/why-this-site-is-numbered/",
+    "/now/",
+    "/projects/agent-skills/",
+    "/projects/critical-rhino/",
+    "/projects/golem/",
+    "/projects/logging/",
+    "/projects/predictioneers-game-skill/",
+    "/projects/sheets-mcp/",
+    "/projects/trello-mcp/",
+    "/projects/typograms/",
+    "/projects/xmind-mcp/"
+  ]
 }
