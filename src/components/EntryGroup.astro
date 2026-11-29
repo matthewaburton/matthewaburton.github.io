@@ -1,0 +1,135 @@
+---
+import ConfidenceLegend from "./ConfidenceLegend.astro"
+import CrossRef from "./CrossRef.astro"
+import { addressOf, type Entry } from "../lib/entries.ts"
+
+// A group of entries in summary, as the home page shows them (docs/design.md, The home
+// page): a heading below the hairline, its label in the margin, then each entry's number
+// and confidence in the margin and its title, summary and cross-references beside them.
+
+interface Props {
+  id: string
+  label: string
+  heading: string
+  entries: Entry[]
+  /** Every entry, so cross-references can name their targets. */
+  all: Entry[]
+  /** Whether the heading is followed by a link to the Writing index. */
+  more?: boolean
+  /** Whether the aside explains the confidence words. */
+  legend?: boolean
+}
+
+const { id, label, heading, entries, all, more = false, legend = false } = Astro.props
+const byNumber = new Map(all.map(e => [e.number, e]))
+---
+
+<section id={id} aria-labelledby={`${id}-heading`}>
+  <div class="row section baseline group">
+    <div class="col-margin label">{label}</div>
+    <div class="col-main">
+      <h2 class="heading" id={`${id}-heading`} set:text={heading} />
+      {more && (
+        <p class="more">
+          <a href="/notes/">All entries →</a>
+        </p>
+      )}
+    </div>
+    {legend ? (
+      <aside class="col-aside">
+        <ConfidenceLegend />
+      </aside>
+    ) : (
+      <div class="col-aside" />
+    )}
+  </div>
+  {entries.map(entry => {
+    const address = addressOf(entry)
+    const refs = entry.connects.flatMap(n => byNumber.get(n) ?? [])
+    return (
+      <article class="row baseline entry">
+        <div class="col-margin">
+          <span class="number">{entry.number}</span>
+          {entry.kind !== "project" && (
+            <span class={`label confidence ${entry.confidence}`}>{entry.confidence}</span>
+          )}
+        </div>
+        <div class="col-main">
+          <h3 class="entry-title">{address ? <a href={address}>{entry.title}</a> : entry.title}</h3>
+          <p class="summary">{entry.summary}</p>
+          {refs.length > 0 && (
+            <p class="refs">
+              →{" "}
+              {refs.map((target, j) => (
+                <>
+                  {j > 0 && " · "}
+                  <CrossRef entry={target} />
+                </>
+              ))}
+            </p>
+          )}
+        </div>
+        <div class="col-aside" />
+      </article>
+    )
+  })}
+</section>
+
+<style>
+  .group .col-main {
+    padding-top: var(--space-6);
+  }
+
+  .heading {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-heading);
+  }
+
+  .more {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-label);
+  }
+
+  .number {
+    display: block;
+    font-size: var(--text-number);
+    line-height: var(--leading-tight);
+  }
+
+  .confidence {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
+  .entry-title {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-heading);
+  }
+
+  .entry-title a {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .entry-title a:hover {
+    text-decoration: underline;
+  }
+
+  .summary {
+    margin: var(--space-1) 0 0;
+    max-width: var(--measure-body);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  .refs {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-label);
+    font-style: italic;
+    color: var(--color-ink2);
+  }
+</style>

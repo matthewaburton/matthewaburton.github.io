@@ -15,7 +15,7 @@ import { before, test } from "node:test"
 const ROOT = join(import.meta.dirname, "..")
 const SITE = join(ROOT, "build", "fixtures", "dist")
 const RECORD = join(ROOT, "tests", "fixtures", "published.json")
-const OPENING = readFileSync(join(ROOT, "src", "content", "home.md"), "utf8")
+const OPENING = readFileSync(join(ROOT, "tests", "fixtures", "home.md"), "utf8")
 const EXPORT = JSON.parse(readFileSync(join(ROOT, "src", "data", "experience.json"), "utf8")) as {
   headerLinks: { url: string }[]
   sections: { entries: { organization: string; positions: { title: string }[] }[] }[]
@@ -173,30 +173,30 @@ test("the home page opens with the opening as written, and the profiles it point
     new RegExp(`<h1 class="title" id="opening"[^>]*>\\s*${escaped(field("title"))}\\s*</h1>`),
   )
   has(home, new RegExp(`<p class="lede"[^>]*>${escaped(field("lede"))}</p>`))
-  // The body's three paragraphs, each by its opening words.
-  for (const words of [
-    "Many of the problems",
-    "After serving as a non-commissioned officer",
-    "When the tool I need",
-  ]) {
-    has(home, new RegExp(`<p>${words}`))
-  }
+  // The body follows, as the fixture opening writes it.
+  has(home, /<p>The opening.s paragraphs follow/)
   for (const { url } of EXPORT.headerLinks)
     has(part(home, "opening"), new RegExp(`href="${escaped(url)}"`))
   lacks(home, /specimen/i)
 })
 
-test("current work lists each line with its state, under the month it was brought up to date", () => {
-  const now = part(page("/"), "now")
+test("current work: the home page shows what is active, and /now/ shows every line", () => {
+  const home = part(page("/"), "now")
+  has(home, /Nov 2026/)
+  has(home, /<span class="tag active"[^>]*>active<\/span> Current work lists/)
+  lacks(home, /on hold|released/)
+  has(home, /<a href="\/now\/"[^>]*>Current work, in full →<\/a>/)
+  const now = page("/now/")
+  has(now, /<h1 class="title"[^>]*>Current work<\/h1>/)
   has(now, /Nov 2026/)
-  has(now, /<span class="tag active"[^>]*>active<\/span> Current work lists/)
+  has(now, /<span class="tag active"[^>]*>active<\/span>/)
   has(now, /<span class="tag on-hold"[^>]*>on hold<\/span>/)
   has(now, /<span class="tag released"[^>]*>released<\/span>/)
 })
 
-test("the home page summarizes the notes, projects and lab in writing order, without the withdrawn", () => {
+test("Selected work leads, in the order chosen; every entry follows by kind, without the withdrawn", () => {
   const home = page("/")
-  const order = ["now", "notes", "projects", "lab", "experience"].map(id =>
+  const order = ["selected", "now", "notes", "projects", "lab", "experience"].map(id =>
     home.indexOf(` id="${id}"`),
   )
   assert.deepEqual(
@@ -205,20 +205,22 @@ test("the home page summarizes the notes, projects and lab in writing order, wit
   )
   const numbers = (id: string) =>
     [...part(home, id).matchAll(/<span class="number"[^>]*>(\d+)</g)].map(m => m[1])
+  // The fixture opening selects 5, then 3; each also stays in its usual group.
+  assert.deepEqual(numbers("selected"), ["5", "3"])
   assert.deepEqual(numbers("notes"), ["2", "5"])
   assert.deepEqual(numbers("projects"), ["1"])
   assert.deepEqual(numbers("lab"), ["3"])
   lacks(home, /A withdrawn note/)
-  // Notes and the lab carry confidence, explained once, beside the notes; projects don't.
-  has(part(home, "notes"), /<span class="label confidence settled"[^>]*>settled</)
+  // Confidence is explained once, beside the first group that shows it; projects carry none.
+  has(part(home, "selected"), /<span class="label confidence holding"[^>]*>holding</)
+  has(part(home, "selected"), /tested, stated without reservation/)
+  lacks(part(home, "notes"), /tested, stated without reservation/)
   lacks(part(home, "projects"), /confidence/)
-  has(part(home, "notes"), /tested, stated without reservation/)
-  lacks(part(home, "lab"), /tested, stated without reservation/)
   // A lab entry is described, not linked; cross-references read as in the index.
-  has(part(home, "lab"), /<h3 class="entry-title"[^>]*>\s*A lab entry\s*<\/h3>/)
+  has(part(home, "selected"), /<h3 class="entry-title"[^>]*>\s*A lab entry\s*<\/h3>/)
   has(part(home, "projects"), /<a href="\/projects\/a-project\/"[^>]*>A project<\/a>/)
   has(part(home, "notes"), /<a class="xref" href="\/notes\/#3"[^>]*>A lab entry \(3\)<\/a>/)
-  has(part(home, "notes"), /<a href="\/notes\/"[^>]*>All entries →<\/a>/)
+  has(part(home, "selected"), /<a href="\/notes\/"[^>]*>All entries →<\/a>/)
 })
 
 test("the home page lists the most recent roles from the export, and links to them all", () => {
@@ -239,8 +241,8 @@ test("every page has the same navigation, to what exists, with the current page 
     [...html.matchAll(/<nav aria-label="Main"[\s\S]*?<\/nav>/g)][0]![0].match(
       /<a [^>]*>[^<]*<\/a>/g,
     )!
-  const expected = ["/#now Now", "/notes/ Writing", "/#projects Projects", "/experience/ Work"]
-  for (const address of ["/", "/notes/", "/experience/", "/notes/a-note/"]) {
+  const expected = ["/now/ Now", "/notes/ Writing", "/#projects Projects", "/experience/ Work"]
+  for (const address of ["/", "/now/", "/notes/", "/experience/", "/notes/a-note/"]) {
     const nav = links(page(address))
     assert.deepEqual(
       nav.map(a => `${a.match(/href="([^"]+)"/)![1]} ${a.match(/>([^<]*)</)![1]}`),
@@ -252,7 +254,7 @@ test("every page has the same navigation, to what exists, with the current page 
       .map(a => a.match(/href="([^"]+)"/)![1])
     assert.deepEqual(
       current,
-      ["/notes/", "/experience/"].includes(address) ? [address] : [],
+      ["/now/", "/notes/", "/experience/"].includes(address) ? [address] : [],
       address,
     )
   }

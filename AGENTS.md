@@ -39,13 +39,14 @@ src/lib/              shared code: entries.ts, experience.ts and home.ts hold th
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
-                      Inline.astro renders the export's markup)
+                      EntryGroup.astro and WorkList.astro, the home page's groups and current
+                      work; Inline.astro renders the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
-tests/                unit tests and fixtures for the checks (make test); fixtures/entries/
-                      and fixtures/now.md hold the fixture site's entries and current work
-                      (make fixtures:preview)
+tests/                unit tests and fixtures for the checks (make test); fixtures/entries/,
+                      fixtures/home.md and fixtures/now.md hold the fixture site's entries,
+                      opening and current work (make fixtures:preview)
 planning/roadmap.md   the plan: principles, phases, decisions, open questions
 planning/phase-*.md   one document per phase
 planning/decisions/   architecture decision records
@@ -169,10 +170,14 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 - The opening is `src/content/home.md`: its `title`, `lede` and `cites` in front matter,
   its paragraphs in the body. It is used as written; the phase 1 document gives the rules
   an edit to it keeps to.
+- Its `selected` lists the entries the home page leads with, as Selected work, in the order
+  given. Each must be a current entry, named once; the build refuses anything else. A
+  selected entry also stays in its usual group, so every group is complete.
 - Current work is `src/content/now.md`: `updated`, the month it was last brought up to
   date (`YYYY-MM`), and `items`, each a `state` (`active`, `on hold` or `released`) and one
-  line of `text`. Until the file exists, the home page leaves the section out, and the
-  navigation leaves out its link.
+  line of `text`; any prose in its body appears on `/now/` only. `/now/` shows every line,
+  and the home page the active ones, with a link to the rest. Until the file exists,
+  neither appears, and the navigation leaves out its link.
 - The rest is drawn from the entries, leaving out withdrawn ones, and from the export's most
   recent roles. A section with nothing in it is left out, along with any link to it.
 

@@ -1,0 +1,63 @@
+---
+import { getEntry, render } from "astro:content"
+import Base from "../../layouts/Base.astro"
+import WorkList from "../../components/WorkList.astro"
+import { formatMonth } from "../../lib/experience.ts"
+
+// Current work in full (src/content/now.md): everything active, on hold and released, as of
+// the month it was last brought up to date, and any prose the file adds. The home page
+// shows what is active. Until the file is written, there is no page.
+
+export async function getStaticPaths() {
+  return (await getEntry("now", "now")) ? [{ params: { page: undefined } }] : []
+}
+
+const now = (await getEntry("now", "now"))!
+const { Content } = await render(now)
+const hasProse = (now.body ?? "").trim() !== ""
+---
+
+<Base title="Current work – Matt Burton">
+  <section class="row section baseline hero">
+    <div class="col-margin">
+      <span class="label">now</span>
+      <span class="meta updated">{formatMonth(now.data.updated)}</span>
+    </div>
+    <div class="col-main">
+      <h1 class="title">Current work</h1>
+      {hasProse && (
+        <div class="prose">
+          <Content />
+        </div>
+      )}
+      <WorkList items={now.data.items} />
+    </div>
+    <div class="col-aside" />
+  </section>
+</Base>
+
+<style>
+  .hero .col-main {
+    padding-top: var(--space-7);
+    padding-bottom: var(--space-5);
+  }
+
+  .title {
+    margin: 0;
+    max-width: var(--measure-title);
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-title);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .updated {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
+  .prose :global(p) {
+    margin: var(--space-4) 0 0;
+    max-width: var(--measure-body);
+  }
+</style>

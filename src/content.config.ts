@@ -11,8 +11,8 @@
 //
 // With SITE_FIXTURES=1 (make fixtures:preview, and the tests), the entries come from
 // tests/fixtures/entries/ and are held to tests/fixtures/published.json instead, the list
-// goes to build/fixtures/, and current work comes from tests/fixtures/now.md. The opening is
-// the real one either way. astro.config.mjs builds that site apart from this one.
+// goes to build/fixtures/, and the opening and current work come from tests/fixtures/ too.
+// astro.config.mjs builds that site apart from this one.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { defineCollection } from "astro:content"
@@ -34,7 +34,7 @@ const FIXTURES = process.env.SITE_FIXTURES === "1"
 const BASE = FIXTURES ? "./tests/fixtures/entries" : "./src/content/entries"
 const RECORD = FIXTURES ? "tests/fixtures/published.json" : "src/data/published.json"
 const LIST = FIXTURES ? "build/fixtures/" : "build/"
-const NOW = FIXTURES ? "./tests/fixtures" : "./src/content"
+const COPY = FIXTURES ? "./tests/fixtures" : "./src/content"
 const files = glob({ pattern: "**/*.md", base: BASE })
 
 const hasEntries = () =>
@@ -87,7 +87,7 @@ const entries = defineCollection({
   schema: entrySchema,
 })
 
-const opening = glob({ pattern: "home.md", base: "./src/content" })
+const opening = glob({ pattern: "home.md", base: COPY })
 
 const home = defineCollection({
   loader: {
@@ -95,22 +95,22 @@ const home = defineCollection({
     async load(context) {
       await opening.load(context)
       const stored = context.store.get("home")
-      if (!stored) return fail("The home page has no opening", ["write src/content/home.md"])
+      if (!stored) return fail("The home page has no opening", [`write ${COPY}/home.md`])
       const { cites } = stored.data as { cites: string[] }
-      checkDrift([{ copy: "the home page opening (src/content/home.md)", cites }])
+      checkDrift([{ copy: `the home page opening (${COPY}/home.md)`, cites }])
     },
   },
   schema: openingSchema,
 })
 
-const currentWork = glob({ pattern: "now.md", base: NOW })
+const currentWork = glob({ pattern: "now.md", base: COPY })
 
 const now = defineCollection({
   loader: {
     name: "now",
     async load(context) {
       // Until current work is written, the home page leaves it out.
-      if (!existsSync(new URL(`${NOW}/now.md`, context.config.root))) return context.store.clear()
+      if (!existsSync(new URL(`${COPY}/now.md`, context.config.root))) return context.store.clear()
       await currentWork.load(context)
     },
   },

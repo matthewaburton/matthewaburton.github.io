@@ -70,6 +70,10 @@ into the commit it fixes; pushed history is never rewritten. Nothing deploys unt
 - Each page describes exactly what Matt did. Where a project continues work begun
   elsewhere, as typograms does, the page says what he added (content rule 1).
 - `/now/`: what is active, on hold and released.
+- **Selected work** (Matt, 2026-11-28): the home page opens its summaries with a short list
+  of entries chosen in the home page's front matter, in the order given, so it can lead with
+  any entry whatever its number. Each selected entry also stays in its usual group, so
+  every group, and the navigation's link to the projects, is complete.
 - **Done when** every page's copy is final, keeps the content rules, and passes `make check`.
 
 ## 5. Visit counts

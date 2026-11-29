@@ -1,0 +1,65 @@
+---
+import type { State } from "../lib/home.ts"
+
+// Lines of current work, each marked with its state in Red Hat Mono, in a hairline box of
+// the state's color (docs/design.md, The home page).
+
+interface Props {
+  items: { state: State; text: string }[]
+}
+
+const { items } = Astro.props
+const stateClass = (state: State) => state.replaceAll(" ", "-")
+---
+
+<ul class="items">
+  {items.map(item => (
+    <li>
+      <span class={`tag ${stateClass(item.state)}`}>{item.state}</span> {item.text}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .items {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  /* The tag and its line side by side, so a line that wraps stays clear of the tag. */
+  .items li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .items li + li {
+    margin-top: var(--space-2);
+  }
+
+  .tag {
+    flex: none;
+    min-width: 8ch;
+    text-align: center;
+    padding: 0 var(--space-2);
+    border: var(--layout-hairline) solid currentColor;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    white-space: nowrap;
+  }
+
+  .active {
+    color: var(--color-green);
+  }
+
+  .on-hold {
+    color: var(--color-blue);
+  }
+
+  .released {
+    color: var(--color-ink2);
+  }
+</style>

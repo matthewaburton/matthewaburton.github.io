@@ -13,12 +13,13 @@ interface Props {
 
 const { title } = Astro.props
 
-// The navigation, the same on every page. Current work and the projects are summarized on
-// the home page, so their links lead there, once there is something to show.
+// The navigation, the same on every page. Current work has a page of its own; the projects
+// are summarized on the home page, so their link leads there. Each link appears once there
+// is something to show.
 const hasNow = (await getEntry("now", "now")) !== undefined
 const hasProjects = (await allEntries()).some(e => e.kind === "project" && !e.withdrawn)
 const nav = [
-  ...(hasNow ? [{ href: "/#now", label: "Now" }] : []),
+  ...(hasNow ? [{ href: "/now/", label: "Now" }] : []),
   { href: "/notes/", label: "Writing" },
   ...(hasProjects ? [{ href: "/#projects", label: "Projects" }] : []),
   { href: "/experience/", label: "Work" },

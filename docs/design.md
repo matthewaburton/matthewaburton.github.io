@@ -164,8 +164,8 @@ exempt. When a pair fails, change the color, never the minimum.
 - At phone width the margin moves above the main column, the margin line goes, and asides
   follow the content.
 - The header holds the name and the navigation, the same on every page: Now, Writing,
-  Projects, Work. Now and Projects lead to their sections of the home page, and appear once
-  those have something in them. The current page's link is in `accent`.
+  Projects, Work. Now leads to the Current work page and Projects to its section of the home
+  page; each appears once it has something to show. The current page's link is in `accent`.
 - Light and dark themes follow `prefers-color-scheme`; a control in the navigation switches
   them, and the choice is remembered. Choosing the system's own theme again forgets the
   choice. Without JavaScript the control is hidden and the system setting applies.
@@ -232,13 +232,14 @@ Spacing, controls and motion:
 
 - The opening comes first: its title, the italic lede and its paragraphs, with the LinkedIn
   and GitHub profiles under them in small caps. `space-7` sets it apart.
-- Then, in summary: current work, the notes, the projects and the lab, each a group whose
-  heading is set `space-6` below the hairline, its label in the margin; then the most
-  recent roles, each as title and organization only, and a link to the Experience page. A
-  group with nothing in it is left out.
+- Then, in summary: Selected work, the entries the opening's front matter chooses, in its order; what is active in current work; and the notes, projects and lab entries, selected ones included,
+  each a group whose heading is set `space-6` below the hairline, its label in the margin.
+  The most recent roles close the page, each as title and organization only, with a link
+  to the Experience page. A group with nothing in it is left out.
 - Current work marks each line with its state in Red Hat Mono, in a hairline box of the
   state's color: _active_ in `green`, _on hold_ in `blue`, _released_ in `ink2`. The month
-  it was last brought up to date sits in the margin.
+  it was last brought up to date sits in the margin. Its own page, `/now/`, shows every
+  line in the order written.
 - The confidence words are explained once, in the aside beside the first group that shows
   them.
 

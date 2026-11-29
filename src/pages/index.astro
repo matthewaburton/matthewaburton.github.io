@@ -1,22 +1,23 @@
 ---
 import { getEntry, render } from "astro:content"
 import Base from "../layouts/Base.astro"
-import ConfidenceLegend from "../components/ConfidenceLegend.astro"
-import CrossRef from "../components/CrossRef.astro"
+import EntryGroup from "../components/EntryGroup.astro"
+import WorkList from "../components/WorkList.astro"
 import experienceData from "../data/experience.json"
 import { allEntries } from "../lib/collection.ts"
-import { addressOf } from "../lib/entries.ts"
 import { formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
+import { checkSelected } from "../lib/home.ts"
 
-// The home page (docs/design.md, The home page): the opening and the profiles it points to,
-// then current work, the notes, the projects and the lab in summary, and the most recent
-// roles. A section with nothing in it is left out. The colophon closes every page
-// (Base.astro).
+// The home page (docs/design.md, The home page): the opening and the profiles it points to;
+// Selected work, the entries its front matter chooses, in its order; what is active now;
+// then every note, project and lab entry in summary, and the most recent roles. A
+// section with nothing in it is left out. The colophon closes every page (Base.astro).
 
 const opening = await getEntry("home", "home")
 if (!opening) throw new Error("src/content/home.md is missing")
 const { Content: Opening } = await render(opening)
 const now = await getEntry("now", "now")
+const active = now?.data.items.filter(item => item.state === "active") ?? []
 
 const experience = loadExperience(experienceData)
 const roles = rolesOf(experience)
@@ -26,19 +27,37 @@ const RECENT = 4
 const NAMES: Record<string, string> = { linkedin: "LinkedIn", github: "GitHub" }
 
 const entries = await allEntries()
+const { selected } = opening.data
+const problems = checkSelected(selected, entries)
+if (problems.length > 0) {
+  throw new Error(`Selected work can't be shown:\n${problems.map(p => `  ${p}`).join("\n")}`)
+}
 const byNumber = new Map(entries.map(e => [e.number, e]))
-const current = entries.filter(e => !e.withdrawn)
-const groups = [
+// A selected entry leads the page and also stays in its usual group, so every group is
+// complete.
+const rest = entries.filter(e => !e.withdrawn)
+const lead = {
+  id: "selected",
+  label: "selected",
+  heading: "Selected work",
+  entries: selected.map(n => byNumber.get(n)!),
+}
+const others = [
   { kind: "note", id: "notes", label: "writing", heading: "Notes" },
   { kind: "project", id: "projects", label: "projects", heading: "Projects" },
   { kind: "lab", id: "lab", label: "lab", heading: "In development" },
-]
-  .map(group => ({ ...group, entries: current.filter(e => e.kind === group.kind) }))
-  .filter(group => group.entries.length > 0)
-// The confidence words are explained beside the first group that shows them.
-const legendBeside = groups.find(group => group.kind !== "project")
-
-const stateClass = (state: string) => state.replaceAll(" ", "-")
+].map(group => ({ ...group, entries: rest.filter(e => e.kind === group.kind) }))
+const groups = [lead, ...others].filter(group => group.entries.length > 0)
+// The first group links to the Writing index; the confidence words are explained beside
+// the first group that shows them.
+const first = groups[0]
+const legendBeside = groups.find(group => group.entries.some(e => e.kind !== "project"))
+const withExtras = (group: (typeof groups)[number]) => ({
+  ...group,
+  all: entries,
+  more: group === first,
+  legend: group === legendBeside,
+})
 ---
 
 <Base title="Matt Burton">
@@ -66,6 +85,12 @@ const stateClass = (state: string) => state.replaceAll(" ", "-")
     <div class="col-aside" />
   </section>
 
+  {groups
+    .filter(group => group === lead)
+    .map(group => (
+      <EntryGroup {...withExtras(group)} />
+    ))}
+
   {now && (
     <section id="now" class="row section baseline group" aria-labelledby="now-heading">
       <div class="col-margin">
@@ -73,84 +98,26 @@ const stateClass = (state: string) => state.replaceAll(" ", "-")
         <span class="meta updated">{formatMonth(now.data.updated)}</span>
       </div>
       <div class="col-main">
-        <h2 class="heading" id="now-heading">
-          Current work
-        </h2>
-        <ul class="items">
-          {now.data.items.map(item => (
-            <li>
-              <span class={`tag ${stateClass(item.state)}`}>{item.state}</span> {item.text}
-            </li>
-          ))}
-        </ul>
+        <h2 class="heading" id="now-heading" set:text="Current work" />
+        {active.length > 0 && <WorkList items={active} />}
+        <p class="more">
+          <a href="/now/">Current work, in full →</a>
+        </p>
       </div>
       <div class="col-aside" />
     </section>
   )}
 
-  {groups.map((group, i) => (
-    <section id={group.id} aria-labelledby={`${group.id}-heading`}>
-      <div class="row section baseline group">
-        <div class="col-margin label">{group.label}</div>
-        <div class="col-main">
-          <h2 class="heading" id={`${group.id}-heading`}>
-            {group.heading}
-          </h2>
-          {i === 0 && (
-            <p class="more">
-              <a href="/notes/">All entries →</a>
-            </p>
-          )}
-        </div>
-        {group === legendBeside ? (
-          <aside class="col-aside">
-            <ConfidenceLegend />
-          </aside>
-        ) : (
-          <div class="col-aside" />
-        )}
-      </div>
-      {group.entries.map(entry => {
-        const address = addressOf(entry)
-        const refs = entry.connects.flatMap(n => byNumber.get(n) ?? [])
-        return (
-          <article class="row baseline entry">
-            <div class="col-margin">
-              <span class="number">{entry.number}</span>
-              {entry.kind !== "project" && (
-                <span class={`label confidence ${entry.confidence}`}>{entry.confidence}</span>
-              )}
-            </div>
-            <div class="col-main">
-              <h3 class="entry-title">
-                {address ? <a href={address}>{entry.title}</a> : entry.title}
-              </h3>
-              <p class="summary">{entry.summary}</p>
-              {refs.length > 0 && (
-                <p class="refs">
-                  →{" "}
-                  {refs.map((target, j) => (
-                    <>
-                      {j > 0 && " · "}
-                      <CrossRef entry={target} />
-                    </>
-                  ))}
-                </p>
-              )}
-            </div>
-            <div class="col-aside" />
-          </article>
-        )
-      })}
-    </section>
-  ))}
+  {groups
+    .filter(group => group !== lead)
+    .map(group => (
+      <EntryGroup {...withExtras(group)} />
+    ))}
 
   <section id="experience" class="row section baseline group" aria-labelledby="work-heading">
     <div class="col-margin label">work</div>
     <div class="col-main">
-      <h2 class="heading" id="work-heading">
-        {roles.title}
-      </h2>
+      <h2 class="heading" id="work-heading" set:text={roles.title} />
       <ul class="roles">
         {roles.entries.slice(0, RECENT).map(role => (
           <li>
@@ -204,7 +171,8 @@ const stateClass = (state: string) => state.replaceAll(" ", "-")
     margin: var(--space-5) 0 0;
   }
 
-  /* A group opens with a heading, set below the hairline. */
+  /* Current work and the roles, each a group whose heading is set below the hairline (the
+     entry groups do the same, in EntryGroup.astro). */
   .group .col-main {
     padding-top: var(--space-6);
   }
@@ -226,8 +194,7 @@ const stateClass = (state: string) => state.replaceAll(" ", "-")
     margin-top: var(--space-2);
   }
 
-  /* Current work, each line marked with its state; and the most recent roles. */
-  .items,
+  /* The most recent roles: title and organization only. */
   .roles {
     margin: var(--space-3) 0 0;
     padding: 0;
@@ -236,75 +203,11 @@ const stateClass = (state: string) => state.replaceAll(" ", "-")
     line-height: var(--leading-summary);
   }
 
-  .items li + li,
   .roles li + li {
     margin-top: var(--space-2);
   }
 
-  .tag {
-    padding: 0 var(--space-2);
-    border: var(--layout-hairline) solid currentColor;
-    font-family: var(--font-mono);
-    font-size: var(--text-meta);
-    white-space: nowrap;
-  }
-
-  .active {
-    color: var(--color-green);
-  }
-
-  .on-hold {
-    color: var(--color-blue);
-  }
-
-  .released {
-    color: var(--color-ink2);
-  }
-
   .organization {
-    color: var(--color-ink2);
-  }
-
-  /* An entry in summary: its number and confidence in the margin; its title, summary and
-     cross-references in the main column. */
-  .number {
-    display: block;
-    font-size: var(--text-number);
-    line-height: var(--leading-tight);
-  }
-
-  .confidence {
-    display: block;
-    margin-top: var(--space-2);
-  }
-
-  .entry-title {
-    margin: 0;
-    font-size: var(--text-heading);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-heading);
-  }
-
-  .entry-title a {
-    color: var(--color-ink);
-    text-decoration: none;
-  }
-
-  .entry-title a:hover {
-    text-decoration: underline;
-  }
-
-  .summary {
-    margin: var(--space-1) 0 0;
-    max-width: var(--measure-body);
-    font-size: var(--text-summary);
-    line-height: var(--leading-summary);
-  }
-
-  .refs {
-    margin: var(--space-2) 0 0;
-    font-size: var(--text-label);
-    font-style: italic;
     color: var(--color-ink2);
   }
 </style>
