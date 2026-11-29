@@ -10,9 +10,11 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, relative, sep } from "node:path"
 import { before, test } from "node:test"
+import { walk } from "../scripts/lib/html.ts"
 import { COUNTER } from "../src/lib/counter.ts"
+import { color } from "../src/styles/tokens.ts"
 
 const ROOT = join(import.meta.dirname, "..")
 const SITE = join(ROOT, "build", "fixtures", "dist")
@@ -177,6 +179,65 @@ test("a page names its address, and describes itself only with a sentence alread
       )
       assert.ok(html.includes(`<meta property="og:description" content="${content}">`), address)
     }
+  }
+})
+
+test("the sitemap lists every page but the forwards, and robots.txt names it", () => {
+  const xml = readFileSync(join(SITE, "sitemap.xml"), "utf8")
+  const listed = [...xml.matchAll(/<loc>https:\/\/mattburton\.dev(\/[^<]*)<\/loc>/g)].map(
+    m => m[1]!,
+  )
+  const pages = walk(SITE)
+    .filter(file => file.endsWith(`${sep}index.html`))
+    .filter(file => !readFileSync(file, "utf8").includes('<meta name="robots" content="noindex">'))
+    .map(
+      file =>
+        "/" +
+        relative(SITE, file)
+          .split(sep)
+          .slice(0, -1)
+          .map(part => `${part}/`)
+          .join(""),
+    )
+  assert.deepEqual(listed, [...pages].sort())
+  assert.ok(listed.includes("/") && listed.includes("/notes/a-note/") && !listed.includes("/1/"))
+  has(
+    readFileSync(join(SITE, "robots.txt"), "utf8"),
+    /^Sitemap: https:\/\/mattburton\.dev\/sitemap\.xml$/m,
+  )
+})
+
+test("the home page says who the site is, for search engines, with the profiles it links", () => {
+  const block = page("/").match(/<script type="application\/ld\+json">([^<]*)<\/script>/)
+  assert.ok(block, "the home page has structured data")
+  const graph = JSON.parse(block[1]!)["@graph"] as {
+    "@type": string
+    name: string
+    url: string
+    sameAs?: string[]
+  }[]
+  const person = graph.find(node => node["@type"] === "Person")!
+  assert.equal(person.name, "Matt Burton")
+  assert.equal(person.url, "https://mattburton.dev/")
+  assert.deepEqual(
+    person.sameAs,
+    EXPORT.headerLinks.map(link => link.url),
+  )
+  assert.ok(
+    graph.some(node => node["@type"] === "WebSite" && node.url === "https://mattburton.dev/"),
+  )
+  lacks(page("/notes/"), /application\/ld\+json/)
+})
+
+test("a phone's browser bars take the paper of each theme", () => {
+  const html = page("/notes/")
+  for (const scheme of ["light", "dark"] as const) {
+    has(
+      html,
+      new RegExp(
+        `<meta name="theme-color" media="\\(prefers-color-scheme: ${scheme}\\)" content="${color.paper[scheme]}"`,
+      ),
+    )
   }
 })
 

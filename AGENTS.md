@@ -36,7 +36,8 @@ src/layouts/          page layouts: Base, Entry (a note's or project's page), Fo
 src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
                       collection.ts reads the entries for pages, typograms.ts draws their
                       diagrams, code-wrap.ts marks code lines so they wrap, version.ts reads
-                      VERSION, counter.ts names the visit counter
+                      VERSION, counter.ts names the visit counter, sitemap.ts writes the
+                      sitemap
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
@@ -45,6 +46,7 @@ src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceL
                       renders the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
 public/goatcounter/   GoatCounter's count.js, which counts visits, unchanged, beside its ISC.txt
+public/robots.txt     lets every crawler in and names the sitemap
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
 tests/                unit tests and fixtures for the checks (make test); fixtures/entries/,

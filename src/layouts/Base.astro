@@ -10,6 +10,7 @@ import { version } from "../lib/version"
 // Visits are counted without cookies: the site's own copy of GoatCounter's script reports
 // each page view to the counter, and the colophon says so.
 import { COUNTER } from "../lib/counter.ts"
+import { color } from "../styles/tokens.ts"
 
 interface Props {
   title: string
@@ -51,11 +52,29 @@ const nav = [
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={canonical} />
+    {/* A phone's browser bars take the page's paper: the system's theme, or the one the
+         switch has chosen (ThemeSwitch.astro), so each meta holds both colors. */}
+    {(["light", "dark"] as const).map(scheme => (
+      <meta
+        name="theme-color"
+        media={`(prefers-color-scheme: ${scheme})`}
+        content={color.paper[scheme]}
+        data-scheme={scheme}
+        data-light={color.paper.light}
+        data-dark={color.paper.dark}
+      />
+    ))}
     <script is:inline>
-      // Apply a remembered theme before the first paint (ThemeSwitch.astro sets it).
+      // Apply a remembered theme before the first paint (ThemeSwitch.astro sets it), and give
+      // the browser's bars the same paper.
       try {
         const theme = localStorage.getItem("theme")
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme
+          for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+            meta.content = meta.dataset[theme]
+          }
+        }
       } catch {
         // Storage can be blocked; the system setting applies.
       }
@@ -69,6 +88,7 @@ const nav = [
       type="font/woff2"
       crossorigin
     />
+    <slot name="head" />
   </head>
   <body>
     <header class="wrap site-header">

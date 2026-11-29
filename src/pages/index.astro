@@ -22,6 +22,21 @@ const active = now?.data.items.filter(item => item.state === "active") ?? []
 
 const experience = loadExperience(experienceData)
 const roles = rolesOf(experience)
+
+// Who the site is, for search engines: its name, its address, and the profiles it points to.
+const home = new URL("/", Astro.site).href
+const structuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "Matt Burton", url: home },
+    {
+      "@type": "Person",
+      name: "Matt Burton",
+      url: home,
+      sameAs: experience.headerLinks.map(link => link.url),
+    },
+  ],
+}).replace(/</g, "\\u003c")
 /** How many of the most recent roles the summary lists; the Experience page has them all. */
 const RECENT = 4
 
@@ -60,6 +75,7 @@ const withExtras = (group: (typeof groups)[number]) => ({
 ---
 
 <Base title="Matt Burton" description={opening.data.lede}>
+  <script is:inline type="application/ld+json" slot="head" set:html={structuredData} />
   <section class="row section baseline opening" aria-labelledby="opening">
     <div class="col-margin label">about</div>
     <div class="col-main">

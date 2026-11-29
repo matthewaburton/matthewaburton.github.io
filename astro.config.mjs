@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config"
 import { codeTheme } from "./src/styles/code-theme.ts"
 import { typogramLanguage } from "./src/lib/typograms.ts"
 import { indentedLines } from "./src/lib/code-wrap.ts"
+import { sitemap } from "./src/lib/sitemap.ts"
 
 // SITE_FIXTURES=1 builds the site from the test fixtures (src/content.config.ts) into a
 // directory of its own, with its own cache, so it never mixes with the real site in dist/.
@@ -22,5 +23,7 @@ export default defineConfig({
   markdown: {
     shikiConfig: { theme: codeTheme, langs: [typogramLanguage], transformers: [indentedLines] },
   },
+  // The sitemap that robots.txt names (src/lib/sitemap.ts).
+  integrations: [sitemap()],
   ...(fixtures && { outDir: "./build/fixtures/dist", cacheDir: "./build/fixtures/cache" }),
 })
