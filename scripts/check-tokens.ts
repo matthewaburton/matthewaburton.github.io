@@ -13,6 +13,9 @@ const TOKENS_FILE = "src/styles/tokens.ts"
 const GENERATOR = "src/styles/tokens-css.ts"
 const DESIGN = "docs/design.md"
 const CODE = /\.(astro|css|ts|js|mjs|svg|html)$/
+// Upstream code, kept byte for byte, which sets no colors: GoatCounter's count.js, whose
+// comments cite issues by number ("#487").
+const UPSTREAM = new Set(["public/goatcounter/count.js"])
 
 // A hex color (not an HTML character reference such as &#8594;) or a CSS color function.
 const COLOR =
@@ -29,7 +32,7 @@ const files = execFileSync(
   { encoding: "utf8" },
 )
   .split("\n")
-  .filter(file => CODE.test(file) && existsSync(file))
+  .filter(file => CODE.test(file) && !UPSTREAM.has(file) && existsSync(file))
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split("\n").length
 

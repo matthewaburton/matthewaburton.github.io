@@ -145,8 +145,11 @@ build order.
    verified on the account). Point DNS at GitHub Pages: apex records plus a `www` record.
    Enforce HTTPS (required for `.dev`).
 4. Verify `mattburton.dev` in Google Search Console as a Domain property (a DNS TXT record).
-   It covers every path, Critical Rhino's included. Create the GoatCounter site; its script
+   It covers every path, Critical Rhino's included. Create the GoatCounter site under the
+   code that `src/lib/counter.ts` names, or change the code there if it is taken; its script
    is served from this site, so the counter is the only outside address a page contacts.
+   Open any page with `#toggle-goatcounter` once in each of the owner's browsers, so the
+   owner's own visits aren't counted.
 5. Run `make addresses:record` and commit the record with the release. Turn on the deploy
    job, tag v1.0.0 with release notes, and push. Confirm that GoatCounter receives counts.
 6. **Critical Rhino moves with it** to `mattburton.dev/critical-rhino/`; GitHub forwards the

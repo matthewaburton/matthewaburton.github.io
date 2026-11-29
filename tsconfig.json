@@ -3,5 +3,8 @@
   "compilerOptions": {
     // Only syntax Node can strip, so scripts/ runs as TypeScript with no build step.
     "erasableSyntaxOnly": true
-  }
+  },
+  // The built sites (Astro excludes dist/ alone), and GoatCounter's count.js, which is kept
+  // as its release has it.
+  "exclude": ["dist", "build", "public/goatcounter"]
 }

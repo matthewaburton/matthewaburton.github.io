@@ -3,6 +3,7 @@ package-lock.json
 
 # Upstream files, kept byte for byte.
 public/fonts/
+public/goatcounter/count.js
 
 # The résumé export, kept byte for byte as the résumé repository writes it.
 src/data/experience.json

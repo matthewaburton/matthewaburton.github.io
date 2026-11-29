@@ -170,8 +170,9 @@ exempt. When a pair fails, change the color, never the minimum.
   page; each appears once it has something to show. The current page's link is in `accent`.
 - Every page ends with two rows. The first, labeled _elsewhere_, holds the LinkedIn and
   GitHub profiles in small caps. The colophon closes the page: how the site is made and set,
-  its licenses, its debt to _A Pattern Language_, and the version. The profiles are names, not
-  badges, and stay out of the header, which holds only the site's own navigation.
+  how visits are counted, its licenses, its debt to _A Pattern Language_, and the version.
+  The profiles are names, not badges, and stay out of the header, which holds only the
+  site's own navigation.
 - Light and dark themes follow `prefers-color-scheme`; a control in the navigation switches
   them, and the choice is remembered. Choosing the system's own theme again forgets the
   choice. Without JavaScript the control is hidden and the system setting applies.
@@ -288,4 +289,5 @@ ratings; a drawn timeline of job history; gradients; cards with colored left bor
 animation for its own sake;
 a PDF résumé; any contact detail beyond LinkedIn and GitHub; Google Analytics, or anything
 else that sets cookies or needs a consent banner. Visits are counted without cookies
-(GoatCounter), and the colophon says so.
+(GoatCounter), and the colophon says so. Its script is served from the site itself, and the
+counter it reports to is the only outside address a page contacts.

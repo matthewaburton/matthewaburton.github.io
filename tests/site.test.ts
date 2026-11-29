@@ -7,10 +7,12 @@
 
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { before, test } from "node:test"
+import { COUNTER } from "../src/lib/counter.ts"
 
 const ROOT = join(import.meta.dirname, "..")
 const SITE = join(ROOT, "build", "fixtures", "dist")
@@ -193,6 +195,42 @@ test("every page ends with the profiles, in a row of their own above the colopho
   }
 })
 
+test("every page counts visits once, at the counter, with the site's own script; the colophon says so", () => {
+  assert.match(COUNTER, /^https:\/\/[a-z0-9-]+\.goatcounter\.com\/count$/)
+  for (const address of ["/", "/now/", "/notes/", "/experience/", "/notes/a-note/"]) {
+    const html = page(address)
+    const scripts = [...html.matchAll(/<script\b[^>]*\sdata-goatcounter="([^"]*)"[^>]*>/g)]
+    assert.equal(scripts.length, 1, `${address} counts visits ${scripts.length} times`)
+    const [tag, counter] = scripts[0]!
+    assert.equal(counter, COUNTER)
+    has(tag, /\ssrc="\/goatcounter\/count\.js"/)
+    has(tag, /\sasync[\s>]/)
+    has(
+      html.slice(html.indexOf('class="row section colophon"')),
+      /Visits are\s+counted by <a href="https:\/\/www\.goatcounter\.com\/"[^>]*>GoatCounter<\/a>, without cookies\./,
+    )
+  }
+  // A forward doesn't count, so a visit through a short address counts once, where it lands.
+  lacks(page("/1/"), /data-goatcounter/)
+})
+
+test("count.js is GoatCounter's, byte for byte, as make counter pins it, beside its license", () => {
+  const script = readFileSync(join(ROOT, "scripts", "counter.sh"), "utf8")
+  const pinned = /^SHA256=([0-9a-f]{64})$/m.exec(script)?.[1]
+  const copy = readFileSync(join(ROOT, "public", "goatcounter", "count.js"))
+  assert.equal(createHash("sha256").update(copy).digest("hex"), pinned)
+  assert.match(
+    copy.toString("utf8"),
+    /^\/\/ GoatCounter: .*\n\/\/ This file is released under the ISC license/,
+  )
+  for (const file of ["count.js", "ISC.txt"]) {
+    assert.ok(
+      existsSync(join(SITE, "goatcounter", file)),
+      `the built site has no goatcounter/${file}`,
+    )
+  }
+})
+
 test("current work: the home page shows what is active, and /now/ shows every line", () => {
   const home = part(page("/"), "now")
   has(home, /Nov 2026/)
@@ -324,4 +362,28 @@ test("Critical Rhino's path takes links, but no load and no page of this site's"
     result.output,
     /critical-rhino\/index\.html: \/critical-rhino\/ belongs to Critical Rhino's/,
   )
+})
+
+test("the counter is the one outside address a page contacts, and only to count visits", () => {
+  const dir = mkdtempSync(join(tmpdir(), "site-test-"))
+  mkdirSync(join(dir, "goatcounter"))
+  writeFileSync(join(dir, "goatcounter", "count.js"), "")
+  const counting = (counter: string) =>
+    `<!doctype html><title>A page</title><script async src="/goatcounter/count.js" data-goatcounter="${counter}"></script>\n`
+  writeFileSync(join(dir, "index.html"), counting(COUNTER))
+  const links = check("check-links.ts", dir)
+  assert.equal(links.status, 0, links.output)
+  assert.match(links.output, /1 page\(s\) count visits, all at https:\/\//)
+  writeFileSync(join(dir, "elsewhere.html"), counting("https://elsewhere.goatcounter.com/count"))
+  writeFileSync(
+    join(dir, "pixel.html"),
+    `<!doctype html><title>A pixel</title><img src="${COUNTER}" alt="">\n`,
+  )
+  const result = check("check-links.ts", dir)
+  assert.equal(result.status, 1)
+  assert.match(
+    result.output,
+    /elsewhere\.html <script data-goatcounter>: counts visits at https:\/\/elsewhere\.goatcounter\.com\/count; the counter is /,
+  )
+  assert.match(result.output, /pixel\.html <img src>: loads https:\/\/\S+ from another site/)
 })

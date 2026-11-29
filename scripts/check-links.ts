@@ -8,6 +8,10 @@
 //   like a link, so a forward to nothing fails.
 // - Nothing loads from another site: no font, stylesheet, script or image. A plain <a> link
 //   to another site is fine; it is never fetched here.
+// - The one outside address a page contacts is the visit counter's (src/lib/counter.ts). A
+//   page names it in a data-goatcounter attribute, which the site's own copy of count.js
+//   reports to, and names exactly it; any other address there fails, and so does loading
+//   anything from the counter's site.
 // - Another of the account's Pages sites shares this domain at its own path (RESERVED): a
 //   link there is fine and isn't checked, loading from it counts as loading from another
 //   site, and nothing may be built there.
@@ -16,6 +20,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { join, relative, resolve, sep } from "node:path"
 import { decodeEntities, walk } from "./lib/html.ts"
+import { COUNTER } from "../src/lib/counter.ts"
 
 const ROOT = join(import.meta.dirname, "..")
 const DIST = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "dist")
@@ -77,6 +82,8 @@ interface Reference {
 
 const references: Reference[] = []
 const problems: string[] = []
+/** The pages that count visits at the counter. */
+let counted = 0
 
 for (const file of files) {
   const owner = ownerOf(addressOf(file))
@@ -103,6 +110,15 @@ for (const page of pages) {
           : [value]
       for (const url of urls)
         references.push({ where: `${where} <${name} ${attr[1]}>`, url, loads: name !== "a", base })
+    }
+    for (const attr of tag[2]!.matchAll(/\sdata-goatcounter\s*=\s*"([^"]*)"/gi)) {
+      const url = decodeEntities(attr[1]!.trim())
+      if (url === COUNTER) counted++
+      else {
+        problems.push(
+          `${where} <${name} data-goatcounter>: counts visits at ${url}; the counter is ${COUNTER} (src/lib/counter.ts)`,
+        )
+      }
     }
     if (name === "meta" && /\shttp-equiv\s*=\s*"refresh"/i.test(tag[2]!)) {
       const content = /\scontent\s*=\s*"([^"]*)"/i.exec(tag[2]!)?.[1] ?? ""
@@ -181,6 +197,7 @@ if (problems.length > 0) {
   console.error(`links:check: ${problems.length} problem(s)`)
   process.exit(1)
 }
+const counter = counted > 0 ? `; ${counted} page(s) count visits, all at ${COUNTER}` : ""
 console.log(
-  `links:check: ${references.length} references in ${pages.length} page(s) resolve, and nothing loads from another site`,
+  `links:check: ${references.length} references in ${pages.length} page(s) resolve, and nothing loads from another site${counter}`,
 )

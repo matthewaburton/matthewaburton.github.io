@@ -16,4 +16,6 @@ and Shlomo Angel (Oxford University Press, 1977).
 
 The code is under the MIT License ([`LICENSE`](LICENSE)), and the writing is under CC BY 4.0
 ([`LICENSE-WRITING.md`](LICENSE-WRITING.md), which says what counts as writing). The fonts,
-EB Garamond and Red Hat Mono, keep the SIL Open Font License.
+EB Garamond and Red Hat Mono, keep the SIL Open Font License, and GoatCounter's `count.js`,
+which counts visits, keeps the ISC License
+([`public/goatcounter/ISC.txt`](public/goatcounter/ISC.txt)).

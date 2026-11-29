@@ -7,6 +7,9 @@ import Profiles from "../components/Profiles.astro"
 import { allEntries } from "../lib/collection.ts"
 import { tokensCss } from "../styles/tokens-css.ts"
 import { version } from "../lib/version"
+// Visits are counted without cookies: the site's own copy of GoatCounter's script reports
+// each page view to the counter, and the colophon says so.
+import { COUNTER } from "../lib/counter.ts"
 
 interface Props {
   title: string
@@ -42,6 +45,7 @@ const nav = [
         // Storage can be blocked; the system setting applies.
       }
     </script>
+    <script is:inline async src="/goatcounter/count.js" data-goatcounter={COUNTER}></script>
     <Fragment set:html={`<style>\n${tokensCss()}\n</style>`} />
     <link
       rel="preload"
@@ -84,9 +88,11 @@ const nav = [
           <div class="col-margin label">colophon</div>
           <div class="col-main">
             <p>
-              Written and built with AI tools. Set in EB Garamond and Red Hat Mono. The writing is
-              licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
-              and the code under the MIT License.
+              Written and built with AI tools. Set in EB Garamond and Red Hat Mono. Visits are
+              counted by <a href="https://www.goatcounter.com/">GoatCounter</a>, without cookies.
+              The writing is licensed under{" "}
+              <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and the code
+              under the MIT License.
             </p>
             <p>
               The numbering, the cross-references and the notes on confidence owe a debt to

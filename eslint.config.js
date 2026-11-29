@@ -9,7 +9,7 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default defineConfig(
-  { ignores: ["dist/", "build/", ".astro/", ".agents/"] },
+  { ignores: ["dist/", "build/", ".astro/", ".agents/", "public/goatcounter/"] },
   js.configs.recommended,
   tseslint.configs.recommended,
   astro.configs.recommended,

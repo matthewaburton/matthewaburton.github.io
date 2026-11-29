@@ -35,7 +35,7 @@ src/data/             published.json: every entry number and address ever publis
 src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
 src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
                       collection.ts reads the entries for pages, typograms.ts draws their
-                      diagrams, version.ts reads VERSION
+                      diagrams, version.ts reads VERSION, counter.ts names the visit counter
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
@@ -43,6 +43,7 @@ src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceL
                       work; Profiles.astro, the LinkedIn and GitHub links; Inline.astro
                       renders the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
+public/goatcounter/   GoatCounter's count.js, which counts visits, unchanged, beside its ISC.txt
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
 tests/                unit tests and fixtures for the checks (make test); fixtures/entries/,
@@ -249,9 +250,10 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
     the built site, to a page or a forward.
   - `make links:check`: every link and reference in the built site resolves, fragments
     included, and so does every forward's destination; nothing loads from another site;
-    no `mailto:` or `tel:` links. `/critical-rhino/` belongs to Critical Rhino's own site, a
-    Pages site of the same account that this domain also serves: links there pass, and
-    nothing is built there.
+    the visit counter in `src/lib/counter.ts` is the one outside address a page contacts,
+    named only in the `data-goatcounter` attribute that `count.js` reads; no `mailto:` or
+    `tel:` links. `/critical-rhino/` belongs to Critical Rhino's own site, a Pages site of the
+    same account that this domain also serves: links there pass, and nothing is built there.
 
   The entry rules and the citation check run on every build, so `make build` fails on a
   broken one.
@@ -265,6 +267,9 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
   fixture site, to see every kind of entry before the real ones exist.
 - `make fonts` regenerates the font subsets from pinned upstream files, checked by SHA-256.
   It needs uv and the network; the subsets are committed, so nothing else does.
+- `make counter` fetches GoatCounter's `count.js` from a pinned release, checked by SHA-256,
+  into `public/goatcounter/`; the copy is committed. Every page runs it, so read a new
+  release's script before committing it, and keep the release named in `ISC.txt` in step.
 - Dependencies are pinned to exact versions. Change one deliberately, with
   `npm install <package>@<version>`, and commit the lockfile with it.
 
