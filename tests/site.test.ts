@@ -180,6 +180,19 @@ test("the home page opens with the opening as written, and the profiles it point
   lacks(home, /specimen/i)
 })
 
+test("every page ends with the profiles, in a row of their own above the colophon", () => {
+  for (const address of ["/", "/now/", "/notes/", "/experience/", "/notes/a-note/"]) {
+    const html = page(address)
+    const footer = html.slice(html.indexOf("<footer"))
+    const split = footer.indexOf('class="row section colophon"')
+    const elsewhere = footer.slice(0, split)
+    has(elsewhere, />elsewhere</)
+    for (const { url } of EXPORT.headerLinks) has(elsewhere, new RegExp(`href="${escaped(url)}"`))
+    has(elsewhere, />LinkedIn<\/a>\s*·\s*<a [^>]*>GitHub<\/a>/)
+    lacks(footer.slice(split), /linkedin\.com/)
+  }
+})
+
 test("current work: the home page shows what is active, and /now/ shows every line", () => {
   const home = part(page("/"), "now")
   has(home, /Nov 2026/)

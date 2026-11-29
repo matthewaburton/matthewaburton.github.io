@@ -168,6 +168,10 @@ exempt. When a pair fails, change the color, never the minimum.
 - The header holds the name and the navigation, the same on every page: Now, Writing,
   Projects, Work. Now leads to the Current work page and Projects to its section of the home
   page; each appears once it has something to show. The current page's link is in `accent`.
+- Every page ends with two rows. The first, labeled _elsewhere_, holds the LinkedIn and
+  GitHub profiles in small caps. The colophon closes the page: how the site is made and set,
+  its licenses, its debt to _A Pattern Language_, and the version. The profiles are names, not
+  badges, and stay out of the header, which holds only the site's own navigation.
 - Light and dark themes follow `prefers-color-scheme`; a control in the navigation switches
   them, and the choice is remembered. Choosing the system's own theme again forgets the
   choice. Without JavaScript the control is hidden and the system setting applies.

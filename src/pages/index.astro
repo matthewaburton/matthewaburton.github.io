@@ -2,6 +2,7 @@
 import { getEntry, render } from "astro:content"
 import Base from "../layouts/Base.astro"
 import EntryGroup from "../components/EntryGroup.astro"
+import Profiles from "../components/Profiles.astro"
 import WorkList from "../components/WorkList.astro"
 import experienceData from "../data/experience.json"
 import { allEntries } from "../lib/collection.ts"
@@ -23,8 +24,6 @@ const experience = loadExperience(experienceData)
 const roles = rolesOf(experience)
 /** How many of the most recent roles the summary lists; the Experience page has them all. */
 const RECENT = 4
-/** A profile's name as the opening shows it, after the export's id. */
-const NAMES: Record<string, string> = { linkedin: "LinkedIn", github: "GitHub" }
 
 const entries = await allEntries()
 const { selected } = opening.data
@@ -71,16 +70,7 @@ const withExtras = (group: (typeof groups)[number]) => ({
       <div class="prose">
         <Opening />
       </div>
-      {experience.headerLinks.length > 0 && (
-        <p class="label profiles">
-          {experience.headerLinks.map((link, i) => (
-            <>
-              {i > 0 && " · "}
-              <a href={link.url} set:text={NAMES[link.id] ?? link.title} />
-            </>
-          ))}
-        </p>
-      )}
+      <Profiles class="profiles" />
     </div>
     <div class="col-aside" />
   </section>

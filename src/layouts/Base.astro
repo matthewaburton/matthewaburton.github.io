@@ -3,6 +3,7 @@ import "../styles/fonts.css"
 import "../styles/base.css"
 import { getEntry } from "astro:content"
 import ThemeSwitch from "../components/ThemeSwitch.astro"
+import Profiles from "../components/Profiles.astro"
 import { allEntries } from "../lib/collection.ts"
 import { tokensCss } from "../styles/tokens-css.ts"
 import { version } from "../lib/version"
@@ -71,22 +72,31 @@ const nav = [
     <main class="wrap">
       <slot />
 
-      <footer class="row section colophon">
-        <div class="col-margin label">colophon</div>
-        <div class="col-main">
-          <p>
-            Written and built with AI tools. Set in EB Garamond and Red Hat Mono. The writing is
-            licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and
-            the code under the MIT License.
-          </p>
-          <p>
-            The numbering, the cross-references and the notes on confidence owe a debt to
-            <em>A Pattern Language</em> by Christopher Alexander, Sara Ishikawa, Murray Silverstein
-            and colleagues (1977).
-          </p>
-          <p class="meta">Version {version}</p>
+      <footer>
+        <div class="row section elsewhere">
+          <div class="col-margin label">elsewhere</div>
+          <div class="col-main">
+            <Profiles />
+          </div>
+          <div class="col-aside"></div>
         </div>
-        <div class="col-aside"></div>
+        <div class="row section colophon">
+          <div class="col-margin label">colophon</div>
+          <div class="col-main">
+            <p>
+              Written and built with AI tools. Set in EB Garamond and Red Hat Mono. The writing is
+              licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
+              and the code under the MIT License.
+            </p>
+            <p>
+              The numbering, the cross-references and the notes on confidence owe a debt to
+              <em>A Pattern Language</em> by Christopher Alexander, Sara Ishikawa, Murray
+              Silverstein and colleagues (1977).
+            </p>
+            <p class="meta">Version {version}</p>
+          </div>
+          <div class="col-aside"></div>
+        </div>
       </footer>
     </main>
   </body>
@@ -138,6 +148,11 @@ const nav = [
   .site-nav a:hover,
   .site-nav a[aria-current="page"] {
     color: var(--color-accent);
+  }
+
+  /* The profiles, in a row of their own above the colophon. */
+  .elsewhere p {
+    margin: 0;
   }
 
   .colophon .col-main {

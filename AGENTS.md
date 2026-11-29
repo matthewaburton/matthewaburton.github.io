@@ -40,7 +40,8 @@ src/styles/           tokens.ts (every color and size), the CSS made from it, ba
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
                       EntryGroup.astro and WorkList.astro, the home page's groups and current
-                      work; Inline.astro renders the export's markup)
+                      work; Profiles.astro, the LinkedIn and GitHub links; Inline.astro
+                      renders the export's markup)
 public/fonts/         the font subsets, each family beside its OFL.txt
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag

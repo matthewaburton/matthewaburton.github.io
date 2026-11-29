@@ -1,0 +1,30 @@
+---
+import experienceData from "../data/experience.json"
+import { loadExperience } from "../lib/experience.ts"
+
+// The profiles the résumé export lists, LinkedIn and GitHub (content rule 8), as names in
+// small caps: under the home page's opening and, on every page, in the row above the
+// colophon. They are never badges in the header, which holds only the site's own
+// navigation (docs/design.md).
+
+interface Props {
+  class?: string
+}
+
+// The rest carries the parent's scoping attribute, so the parent's styles reach the line.
+const { class: className, ...rest } = Astro.props
+const { headerLinks } = loadExperience(experienceData)
+/** A profile's name as the site shows it, after the export's id. */
+const NAMES: Record<string, string> = { linkedin: "LinkedIn", github: "GitHub" }
+---
+
+{headerLinks.length > 0 && (
+  <p class:list={["label", className]} {...rest}>
+    {headerLinks.map((link, i) => (
+      <>
+        {i > 0 && " · "}
+        <a href={link.url} set:text={NAMES[link.id] ?? link.title} />
+      </>
+    ))}
+  </p>
+)}
