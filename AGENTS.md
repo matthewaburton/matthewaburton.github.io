@@ -35,7 +35,8 @@ src/data/             published.json: every entry number and address ever publis
 src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
 src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
                       collection.ts reads the entries for pages, typograms.ts draws their
-                      diagrams, version.ts reads VERSION, counter.ts names the visit counter
+                      diagrams, code-wrap.ts marks code lines so they wrap, version.ts reads
+                      VERSION, counter.ts names the visit counter
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;

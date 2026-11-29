@@ -27,6 +27,9 @@ holds `inline code`, **a stronger weight** and [a link](/notes/).
 [colors.readable]
 measure = "where it's drawn"
 minimum = 4.5
+surfaces = [
+  "the background", "a selection", "the current line", "a changed line in a diff",
+]
 ```
 
 ## therefore

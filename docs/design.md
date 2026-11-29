@@ -146,7 +146,9 @@ these tables if a ratio here, rounded to two places, differs from the measuremen
 
 Code blocks are highlighted through a theme made of these tokens
 (`src/styles/code-theme.ts`): comments, types, strings and numbers take their colors, and
-everything else, keywords included, is `code-text`.
+everything else, keywords included, is `code-text`. A line too long for the column wraps at
+its edge rather than scrolling, and the rest of it hangs two characters past the line's own
+indentation, so a phone shows every line whole.
 
 | On               | `code-text` | `code-comment` | `code-type` | `code-string` | `code-number` |
 | ---------------- | ----------- | -------------- | ----------- | ------------- | ------------- |

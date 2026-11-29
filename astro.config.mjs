@@ -2,6 +2,7 @@
 import { defineConfig } from "astro/config"
 import { codeTheme } from "./src/styles/code-theme.ts"
 import { typogramLanguage } from "./src/lib/typograms.ts"
+import { indentedLines } from "./src/lib/code-wrap.ts"
 
 // SITE_FIXTURES=1 builds the site from the test fixtures (src/content.config.ts) into a
 // directory of its own, with its own cache, so it never mixes with the real site in dist/.
@@ -16,7 +17,10 @@ export default defineConfig({
   // line ending in a word and the next starting with a link would lose the space between
   // them. Browsers collapse the whitespace correctly on their own.
   compressHTML: false,
-  // Code blocks are colored with the code tokens, through a theme of their own.
-  markdown: { shikiConfig: { theme: codeTheme, langs: [typogramLanguage] } },
+  // Code is colored with the code tokens, through a theme of their own, and wraps rather
+  // than scrolls (src/lib/code-wrap.ts).
+  markdown: {
+    shikiConfig: { theme: codeTheme, langs: [typogramLanguage], transformers: [indentedLines] },
+  },
   ...(fixtures && { outDir: "./build/fixtures/dist", cacheDir: "./build/fixtures/cache" }),
 })

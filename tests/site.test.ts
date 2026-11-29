@@ -104,6 +104,15 @@ test("code is colored with the code tokens, and nothing else", () => {
   lacks(note, /<span style="color:#/i)
 })
 
+test("a code line marks its indentation, so a line that wraps hangs past it", () => {
+  const note = page("/notes/a-note/")
+  has(
+    note,
+    /<span class="line" style="--indent: 2"><span style="color:var\(--color-code-string\)">/,
+  )
+  has(note, /<span class="line"><span style="color:var\(--color-code-comment\)"># A code block/)
+})
+
 test("a typogram is drawn as a figure in the theme's ink, with its caption", () => {
   const project = page("/projects/a-project/")
   has(project, /<figure class="typogram"><svg role="img" aria-labelledby="figure-1"[^>]*viewBox=/)

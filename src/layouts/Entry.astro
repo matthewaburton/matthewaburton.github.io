@@ -219,9 +219,26 @@ const shown = (url: string) =>
   }
 
   .prose :global(pre code) {
+    display: flex;
+    flex-direction: column;
     padding: 0;
     background: none;
     font-size: inherit;
+  }
+
+  /* Code wraps at the column's edge rather than scrolling, so a narrow screen shows every
+     line whole. Each line is a block of its own (the code is a column of them, which drops
+     the line breaks between), and a wrapped line hangs two characters past its own
+     indentation, which code-wrap.ts marks. Where every line fits, nothing changes. */
+  .prose :global(pre .line) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: calc((var(--indent, 0) + 2) * 1ch);
+    text-indent: calc((var(--indent, 0) + 2) * -1ch);
+  }
+
+  .prose :global(pre .line:empty::before) {
+    content: "\200b";
   }
 
   /* A typogram, drawn in the theme's ink, and its caption (docs/design.md, Figures). Its
