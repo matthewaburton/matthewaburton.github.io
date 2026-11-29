@@ -203,9 +203,10 @@ Spacing, controls and motion:
 
 ## Entries: numbers, confidence, cross-references
 
-- **Numbers** are given in writing order, never reused, never changed. A withdrawn entry keeps
-  its number and gets a short "withdrawn" page. Groups (notes, projects, lab) never own a
-  range of numbers; the page groups them.
+- **Numbers** are given in writing order (the entries at launch, in the order their work
+  began), never reused, never changed. A withdrawn entry keeps its number and gets a short
+  "withdrawn" page. Groups (notes, projects, lab) never own a range of numbers; the page
+  groups them.
 - **Addresses** use readable names (`/notes/measure-a-color-where-its-drawn/`) and never
   change once published; if one must, the old address forwards. Every entry also has a
   short form (`/2/`) that forwards to the readable one.

@@ -67,6 +67,12 @@ into the commit it fixes; pushed history is never rewritten. Nothing deploys unt
   predictioneers-game-skill, each with the problem, the approach, a diagram where one
   helps, and cross-references; Kerando and Mundology in the lab; and the note "Why this site
   is numbered". The set's order, and so its numbers, is fixed once, before launch.
+- **The launch order** (Matt, 2026-11-28): the order in which the work each entry describes
+  began, by its repository's history, and the note last, since it is written for the launch.
+  Critical Rhino's colors are older than its repository; its number follows the measured
+  scheme its page describes. 1 xmind-mcp, 2 sheets-mcp, 3 agent-skills, 4 golem, 5
+  trello-mcp, 6 typograms, 7 The Predictioneer's Game skill, 8 mab-go/logging, 9 Kerando,
+  10 Mundology, 11 Critical Rhino, 12 "Why this site is numbered".
 - Each page describes exactly what Matt did. Where a project continues work begun
   elsewhere, as typograms does, the page says what he added (content rule 1).
 - `/now/`: what is active, on hold and released.

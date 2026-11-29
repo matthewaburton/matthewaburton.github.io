@@ -17,6 +17,8 @@ cites:
   - tgs.wrote@24564c7f
   - tgs.engine@64264495
   - tgs.focus@fd8baa68
+# The entries the home page leads with, in this order.
+selected: [11, 1, 4, 7]
 ---
 
 Many of the problems I've taken on had no answer on the shelf that fit: flight tracking built

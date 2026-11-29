@@ -124,8 +124,9 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 
 ## Entries and addresses
 
-- Numbers are given in writing order, permanent, and never reused. A withdrawn entry keeps
-  its number. Groups never own a range of numbers.
+- Numbers are given in writing order (the entries at launch, in the order their work began),
+  permanent, and never reused. A withdrawn entry keeps its number. Groups never own a range
+  of numbers.
 - Addresses use readable names and never change once published. If one must, the old address
   forwards, and the release is major.
 - Every cross-reference must resolve; the build checks it.
