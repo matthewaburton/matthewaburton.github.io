@@ -113,6 +113,38 @@ test("a code line marks its indentation, so a line that wraps hangs past it", ()
   has(note, /<span class="line"><span style="color:var\(--color-code-comment\)"># A code block/)
 })
 
+test("every page has one h1 and no skipped heading, its landmarks, and a name for each image", () => {
+  for (const address of [
+    "/",
+    "/now/",
+    "/notes/",
+    "/experience/",
+    "/notes/a-note/",
+    "/projects/a-project/",
+  ]) {
+    const html = page(address)
+    const levels = [...html.matchAll(/<h([1-6])\b/g)].map(m => Number(m[1]))
+    assert.equal(levels.filter(level => level === 1).length, 1, `${address} has one h1`)
+    levels.forEach((level, i) => {
+      if (i > 0)
+        assert.ok(
+          level <= levels[i - 1]! + 1,
+          `${address}: an h${level} follows an h${levels[i - 1]}`,
+        )
+    })
+    assert.equal(html.match(/<main\b/g)?.length, 1, `${address} has one main`)
+    assert.equal(html.match(/<footer\b/g)?.length, 1, `${address} has one footer`)
+    assert.ok(html.indexOf('class="wrap site-header"') < html.indexOf("<main"), address)
+    has(html, /<nav aria-label="Main"/)
+    lacks(html, /<img\b(?![^>]*\salt=)[^>]*>/)
+    lacks(html, /\stabindex="[1-9]/)
+    lacks(html, /<svg role="img"(?![^>]*\saria-label)/)
+    for (const [, id] of html.matchAll(/<svg role="img" aria-labelledby="([^"]+)"/g)) {
+      has(html, new RegExp(`<figcaption id="${id}">`))
+    }
+  }
+})
+
 test("a typogram is drawn as a figure in the theme's ink, with its caption", () => {
   const project = page("/projects/a-project/")
   has(project, /<figure class="typogram"><svg role="img" aria-labelledby="figure-1"[^>]*viewBox=/)
