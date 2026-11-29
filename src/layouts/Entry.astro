@@ -40,7 +40,10 @@ const shown = (url: string) =>
   escapeHtml(url.replace(/^https:\/\//, "").replace(/\/$/, "")).replaceAll("/", "/<wbr />")
 ---
 
-<Base title={`${entry.title} – Matt Burton`}>
+<Base
+  title={`${entry.title} – Matt Burton`}
+  description={entry.withdrawn ? undefined : entry.summary}
+>
   <article>
     <header class="row section opening">
       <div class="col-margin">

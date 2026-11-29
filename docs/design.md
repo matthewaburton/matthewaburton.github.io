@@ -285,6 +285,10 @@ Formal and considered, never chatty, in every label and line of copy. "Confidenc
 sure I am"; "Current work", not "What I'm on"; "Projects", not "Things I've built". Plain
 words, short sentences, no boilerplate.
 
+A page's description, which search results and link previews show, is a sentence already
+on it: the home page's lede, an entry's summary, the Writing index's intro. A page with no
+such sentence has none; none is written for the purpose.
+
 ## Not in this design
 
 Anything on the "never used" list above; icons beside headings; photos of Matt; skill bars or

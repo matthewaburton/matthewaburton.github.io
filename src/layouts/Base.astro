@@ -13,9 +13,17 @@ import { COUNTER } from "../lib/counter.ts"
 
 interface Props {
   title: string
+  /**
+   * What the page is, for search results and link previews: a sentence already on the page,
+   * never one written for the purpose (docs/design.md, Register).
+   */
+  description?: string
 }
 
-const { title } = Astro.props
+const { title, description } = Astro.props
+
+// The page's own address, which search engines and link previews take as its name.
+const canonical = new URL(Astro.url.pathname, Astro.site).href
 
 // The navigation, the same on every page. Current work has a page of its own; the projects
 // are summarized on the home page, so their link leads there. Each link appears once there
@@ -36,6 +44,13 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    {description && <meta name="description" content={description} />}
+    <meta property="og:site_name" content="Matt Burton" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
     <script is:inline>
       // Apply a remembered theme before the first paint (ThemeSwitch.astro sets it).
       try {

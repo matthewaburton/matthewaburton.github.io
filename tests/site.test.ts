@@ -145,6 +145,41 @@ test("every page has one h1 and no skipped heading, its landmarks, and a name fo
   }
 })
 
+test("a page names its address, and describes itself only with a sentence already on it", () => {
+  const summary = (file: string) =>
+    readFileSync(join(ROOT, "tests", "fixtures", "entries", file), "utf8").match(
+      /^summary: (.+)$/m,
+    )![1]!
+  const described: [string, string | null][] = [
+    ["/", OPENING.match(/^lede: (.+)$/m)![1]!],
+    [
+      "/notes/",
+      "Every note, project and lab entry keeps the number it was given when it was written, and the entries point to one another.",
+    ],
+    ["/notes/a-note/", summary("a-note.md")],
+    ["/projects/a-project/", summary("a-project.md")],
+    ["/notes/a-withdrawn-note/", null],
+    ["/experience/", null],
+    ["/now/", null],
+  ]
+  for (const [address, text] of described) {
+    const html = page(address)
+    const url = `https://mattburton.dev${address}`
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${address} names its address`)
+    assert.ok(html.includes(`<meta property="og:url" content="${url}">`), address)
+    if (text === null) {
+      lacks(html, /<meta (name="description"|property="og:description")/)
+    } else {
+      const content = text.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
+      assert.ok(
+        html.includes(`<meta name="description" content="${content}">`),
+        `${address}: ${text}`,
+      )
+      assert.ok(html.includes(`<meta property="og:description" content="${content}">`), address)
+    }
+  }
+})
+
 test("a typogram is drawn as a figure in the theme's ink, with its caption", () => {
   const project = page("/projects/a-project/")
   has(project, /<figure class="typogram"><svg role="img" aria-labelledby="figure-1"[^>]*viewBox=/)

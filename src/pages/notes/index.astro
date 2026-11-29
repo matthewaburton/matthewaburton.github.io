@@ -19,17 +19,18 @@ const FILTERS = [
   { kind: "project", label: "Projects" },
   { kind: "lab", label: "Lab" },
 ]
+
+// The intro, which is also the page's description in search results and link previews.
+const INTRO =
+  "Every note, project and lab entry keeps the number it was given when it was written, and the entries point to one another."
 ---
 
-<Base title="Everything, numbered – Matt Burton">
+<Base title="Everything, numbered – Matt Burton" description={INTRO}>
   <section class="row section baseline hero">
     <div class="col-margin label">index</div>
     <div class="col-main">
       <h1 class="title">Everything, numbered</h1>
-      <p class="intro">
-        Every note, project and lab entry keeps the number it was given when it was written, and the
-        entries point to one another.
-      </p>
+      <p class="intro">{INTRO}</p>
       <p class="credit">
         The numbering and the cross-references owe a debt to <em>A Pattern Language</em>, by
         Christopher Alexander, Sara Ishikawa, Murray Silverstein, Max Jacobson, Ingrid Fiksdahl-King
