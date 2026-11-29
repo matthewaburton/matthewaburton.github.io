@@ -224,6 +224,59 @@ const shown = (url: string) =>
     font-size: inherit;
   }
 
+  /* A typogram, drawn in the theme's ink, and its caption (docs/design.md, Figures). Its
+     text is 16 units at a third of the scale: the size of an aside. */
+  .prose :global(figure.typogram) {
+    margin-left: 0;
+    margin-right: 0;
+    color: var(--color-ink);
+  }
+
+  .prose :global(.typogram svg) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .prose :global(.typogram line) {
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .prose :global(.typogram circle) {
+    stroke: currentColor;
+  }
+
+  .prose :global(.typogram polygon),
+  .prose :global(.typogram rect) {
+    stroke: none;
+    fill: currentColor;
+  }
+
+  .prose :global(.typogram circle[fill="white"]) {
+    fill: var(--color-paper);
+  }
+
+  .prose :global(.typogram text) {
+    font-family: var(--font-mono);
+    font-size: 48px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    white-space: pre;
+    fill: currentColor;
+  }
+
+  .prose :global(.typogram text.reserved) {
+    fill: transparent;
+  }
+
+  .prose :global(.typogram figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--text-aside);
+    line-height: var(--leading-summary);
+    color: var(--color-ink2);
+  }
+
   .statement .prose :global(p) {
     max-width: var(--measure-lede);
     font-size: var(--text-lede);

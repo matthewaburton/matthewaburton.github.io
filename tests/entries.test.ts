@@ -213,6 +213,15 @@ function written(id: string, number: number, html: string, extra: Partial<Entry>
   return { ...entry(id, number, extra), body: html === "" ? "" : "text", html }
 }
 
+test("text: a typogram is followed by its caption, a paragraph in italics", () => {
+  const diagram = '<pre data-language="typogram"><code>+--+</code></pre>'
+  const captioned = written("one", 1, `${diagram}\n<p><em>What to notice.</em></p>`)
+  assert.deepEqual(checkText([captioned]), [])
+  assert.deepEqual(checkText([written("one", 1, `${diagram}\n<p>Plain words.</p>`)]), [
+    "one has a typogram without its caption; follow each with a paragraph in italics that says what to notice",
+  ])
+})
+
 test("text: a cross-reference resolves and is listed in connects", () => {
   const two = written("two", 2, "")
   const ok = written("one", 1, '<p>See <a href="/2/"></a>.</p>', { connects: [2] })

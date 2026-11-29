@@ -26,6 +26,7 @@
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "typograms": "https://github.com/mab-js/typograms/releases/download/v1.0.0/typograms-1.0.0.tgz"
   }
 }

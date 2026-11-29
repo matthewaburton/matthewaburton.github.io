@@ -102,6 +102,13 @@ test("code is colored with the code tokens, and nothing else", () => {
   lacks(note, /<span style="color:#/i)
 })
 
+test("a typogram is drawn as a figure in the theme's ink, with its caption", () => {
+  const project = page("/projects/a-project/")
+  has(project, /<figure class="typogram"><svg role="img" aria-labelledby="figure-1"[^>]*viewBox=/)
+  has(project, /<figcaption id="figure-1">A typogram is drawn at build time/)
+  lacks(project, /data-language="typogram"|stroke: black|class="debug"/)
+})
+
 test("a withdrawn entry keeps its address, and its page says only why", () => {
   const withdrawn = page("/notes/a-withdrawn-note/")
   has(withdrawn, /note · withdrawn/)

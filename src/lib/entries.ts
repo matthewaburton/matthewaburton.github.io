@@ -8,6 +8,7 @@
 
 import { z } from "astro/zod"
 import { citation } from "./experience.ts"
+import { typogramCount } from "./typograms.ts"
 
 export const CONFIDENCE = ["settled", "holding", "open"] as const
 
@@ -159,6 +160,12 @@ export function checkText(entries: Written[]): string[] {
     if (/<h1[\s>]/.test(entry.html)) {
       problems.push(
         `${entry.id} has a top-level heading (#) in its text; the title is the only one, so start each section with ##`,
+      )
+    }
+    const { blocks, captioned } = typogramCount(entry.html)
+    if (captioned < blocks) {
+      problems.push(
+        `${entry.id} has a typogram without its caption; follow each with a paragraph in italics that says what to notice`,
       )
     }
     for (const [, digits, slash, words] of entry.html.matchAll(SHORT_LINK)) {

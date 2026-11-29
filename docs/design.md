@@ -110,7 +110,7 @@ was tried and rejected as too close to the book's cover. In the CSS, each color 
 | Token    | Light     | Dark      | Use                                      |
 | -------- | --------- | --------- | ---------------------------------------- |
 | `paper`  | `#F7EEDC` | `#202020` | Page ground                              |
-| `paper2` | `#EFE4CD` | `#2A2826` | Figures, inline code, highlighted rows   |
+| `paper2` | `#EFE4CD` | `#2A2826` | Inline code, highlighted rows            |
 | `rule`   | `#E2D5BD` | `#3A3631` | Hairlines between rows (decoration)      |
 | `margin` | `#CF5A2C` | `#9E4A28` | The ruled margin line (decoration)       |
 | `ink`    | `#1C1A17` | `#F3EAD3` | Text                                     |
@@ -254,6 +254,11 @@ Spacing, controls and motion:
 ## Figures
 
 - Every figure has a caption that says what to notice.
+- Diagrams are typograms: drawn as plain text in the entry and rendered to SVG at build
+  time, without typograms' own styles. Lines, shapes and labels take `ink`, a hollow
+  circle's center takes `paper`, and labels are set in Red Hat Mono at the aside size, so a
+  diagram follows the theme like the text around it. A diagram sits on the page itself,
+  aligned with the text, not on a panel as code does.
 - If a sentence would do, use the sentence.
 - Motion only explains a change: color eases between states, nothing animates on load, and
   reduced-motion settings turn it off.

@@ -34,7 +34,8 @@ src/data/             published.json: every entry number and address ever publis
                       experience.json: the résumé export, as make experience:import copies it
 src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
 src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
-                      collection.ts reads the entries for pages, version.ts reads VERSION
+                      collection.ts reads the entries for pages, typograms.ts draws their
+                      diagrams, version.ts reads VERSION
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
@@ -146,6 +147,12 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 - A cross-reference in the text is an empty link to the entry's short address, `[](/1/)`;
   the page fills in "Critical Rhino (1)", linked to its address. Every entry the text
   refers to must be in `connects`.
+- A diagram is a fenced block in the language `typogram`, followed by its caption: a
+  paragraph in italics that says what to notice. The page draws it at build time with
+  typograms, as a figure in the theme's ink. The build refuses a typogram without its
+  caption. In a label, `'` draws a rounded corner and `-` a line, so labels avoid both. A `^`
+  can't meet a box edge cleanly (on the edge it pokes through; below it, it stops short), so
+  arrowheads go partway along their lines, which meet boxes at `+`.
 - Never delete an entry: set `withdrawn` to one sentence saying why, and it keeps its number
   and its address, whose page then gives only that sentence. Nothing may connect to a
   withdrawn entry.

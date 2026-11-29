@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config"
 import { codeTheme } from "./src/styles/code-theme.ts"
+import { typogramLanguage } from "./src/lib/typograms.ts"
 
 // SITE_FIXTURES=1 builds the site from the test fixtures (src/content.config.ts) into a
 // directory of its own, with its own cache, so it never mixes with the real site in dist/.
@@ -16,6 +17,6 @@ export default defineConfig({
   // them. Browsers collapse the whitespace correctly on their own.
   compressHTML: false,
   // Code blocks are colored with the code tokens, through a theme of their own.
-  markdown: { shikiConfig: { theme: codeTheme } },
+  markdown: { shikiConfig: { theme: codeTheme, langs: [typogramLanguage] } },
   ...(fixtures && { outDir: "./build/fixtures/dist", cacheDir: "./build/fixtures/cache" }),
 })
