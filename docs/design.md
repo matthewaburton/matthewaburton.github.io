@@ -164,7 +164,8 @@ exempt. When a pair fails, change the color, never the minimum.
   versions. The aside holds short notes, legends, sidenotes and "connects to" blocks.
 - Rows are separated by hairlines in `rule`.
 - At phone width the margin moves above the main column, the margin line goes, and asides
-  follow the content.
+  follow the content. A label then sits just above what it labels, and an aside just below
+  the text it follows: the space that levels the columns side by side goes.
 - The header holds the name and the navigation, the same on every page: Now, Writing,
   Projects, Work. Now leads to the Current work page and Projects to its section of the home
   page; each appears once it has something to show. The current page's link is in `accent`.

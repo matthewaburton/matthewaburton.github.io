@@ -138,3 +138,16 @@ code,
   padding-top: 0;
   padding-bottom: 0;
 }
+
+/* At phone width the columns stack, and the margin's own padding opens the row. The main
+   column's top padding, which sets it level with the margin when the two sit side by side,
+   would only push a label away from what it labels, and an aside's would push it away from
+   the text it follows. :root lifts the rule over a row's own padding, which a component
+   sets through its scoping attribute. The width is layout-phone's, as tokens-css.ts writes
+   it; make tokens:check holds the two together. */
+@media (max-width: 42.5em) {
+  :root .row > .col-margin:not(:empty) + .col-main,
+  :root .row > .col-main + .col-aside:not(:empty) {
+    padding-top: 0;
+  }
+}

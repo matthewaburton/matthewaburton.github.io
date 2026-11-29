@@ -276,12 +276,14 @@ const FILTERS = [
   }
 
   /* The number keeps the same box as a span and as the button it becomes, so nothing
-     moves when the script runs. */
+     moves when the script runs. The box hugs the number and reaches past it by its
+     padding, so the digits line up with the margin's edge, as numbers do on every other
+     page, at both widths. */
   .entry .col-margin :global(.number) {
     display: inline-block;
     box-sizing: border-box;
-    min-width: var(--control-min);
     min-height: var(--control-min);
+    margin-inline: calc(-1 * var(--space-2));
     padding: 0 var(--space-2);
     border: var(--layout-hairline) solid transparent;
     border-radius: var(--control-radius);

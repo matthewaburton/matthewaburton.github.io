@@ -61,6 +61,13 @@ function toCss(value: string, unit = "rem"): string {
   })
 }
 
+/**
+ * The media query for phone width. Media queries can't read custom properties, so the
+ * width is written in; a rule elsewhere that changes at phone width uses this query as it
+ * stands, and make tokens:check holds it to it.
+ */
+export const phoneMedia = `(max-width: ${toCss(t.phoneWidth, "em")})`
+
 function block(selector: string, lines: string[], indent = ""): string {
   return `${indent}${selector} {\n${lines.map(l => `${indent}  ${l}`).join("\n")}\n${indent}}`
 }
@@ -83,8 +90,7 @@ export function tokensCss(): string {
     block(":root", [...colors("light"), ...base]),
     block(':root[data-theme="dark"]', colors("dark")),
     `@media (prefers-color-scheme: dark) {\n${block(':root:not([data-theme="light"])', colors("dark"), "  ")}\n}`,
-    // Media queries can't read custom properties, so the phone width is written in here.
-    `@media (max-width: ${toCss(t.phoneWidth, "em")}) {\n${block(":root", phone, "  ")}\n}`,
+    `@media ${phoneMedia} {\n${block(":root", phone, "  ")}\n}`,
     `@media (prefers-reduced-motion: reduce) {\n${block(":root", ["--motion-ease: 0s;"], "  ")}\n}`,
   ].join("\n\n")
 }
