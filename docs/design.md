@@ -30,7 +30,9 @@ flashy.
 The site's form owes a debt to _A Pattern Language_ (Christopher Alexander, Sara Ishikawa,
 Murray Silverstein, with Max Jacobson, Ingrid Fiksdahl-King and Shlomo Angel; Oxford
 University Press, 1977). The debt is credited wherever the form appears: the colophon on
-every page, the Writing index, and the note "Why this site is numbered".
+every page, the Writing index, and the note "Why this site is numbered". The colophon also says
+that the site is written and built with AI tools; it names none, so it stays true whichever are
+used.
 
 **Borrowed, and made the site's own:**
 
