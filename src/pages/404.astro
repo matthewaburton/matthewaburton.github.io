@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro"
+
+// The page GitHub Pages serves for any address the site doesn't hold. It isn't at an
+// address of its own, so it is never indexed; the counter still counts it, under the
+// address that was asked for, so a link that leads nowhere shows up there.
+---
+
+<Base title="Not found – Matt Burton" noindex>
+  <section class="row section baseline hero">
+    <div class="col-margin label">not found</div>
+    <div class="col-main">
+      <h1 class="title">No page at this address</h1>
+      <p class="line">
+        Every page keeps the address it was published at, so a link that led here may be mistyped.
+        The <a href="/notes/">Writing index</a> lists every entry by number.
+      </p>
+    </div>
+    <div class="col-aside"></div>
+  </section>
+</Base>
+
+<style>
+  .hero .col-main {
+    padding-top: var(--space-7);
+    padding-bottom: var(--space-7);
+  }
+
+  .title {
+    margin: 0 0 var(--space-5);
+    max-width: var(--measure-title);
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-title);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .line {
+    margin: 0;
+    max-width: var(--measure-body);
+  }
+</style>

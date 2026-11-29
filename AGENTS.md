@@ -37,7 +37,7 @@ src/lib/              shared code: entries.ts, experience.ts and home.ts hold th
                       collection.ts reads the entries for pages, typograms.ts draws their
                       diagrams, code-wrap.ts marks code lines so they wrap, version.ts reads
                       VERSION, counter.ts names the visit counter, sitemap.ts writes the
-                      sitemap
+                      sitemap, card.ts names the link-preview card and the icons
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
@@ -47,6 +47,7 @@ src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceL
 public/fonts/         the font subsets, each family beside its OFL.txt
 public/goatcounter/   GoatCounter's count.js, which counts visits, unchanged, beside its ISC.txt
 public/robots.txt     lets every crawler in and names the sitemap
+public/*.png, .ico    the link-preview card and the icons, as make images renders them
 scripts/              build and check scripts, run by make; hooks/ holds the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
 tests/                unit tests and fixtures for the checks (make test); fixtures/entries/,
@@ -274,6 +275,9 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
 - `make counter` fetches GoatCounter's `count.js` from a pinned release, checked by SHA-256,
   into `public/goatcounter/`; the copy is committed. Every page runs it, so read a new
   release's script before committing it, and keep the release named in `ISC.txt` in step.
+- `make images` renders the link-preview card and the icons into `public/` with a local
+  Chrome, from the tokens, the fonts and the home page's opening. They are committed, so
+  run it again after changing any of those, and look at the card before committing it.
 - Dependencies are pinned to exact versions. Change one deliberately, with
   `npm install <package>@<version>`, and commit the lockfile with it.
 

@@ -25,7 +25,7 @@ RESUME ?=
 
 .PHONY: help \
         setup setup\:npm setup\:hooks doctor deny\:secret \
-        dev build preview fixtures\:preview fonts counter experience\:import \
+        dev build preview fixtures\:preview fonts counter images experience\:import \
         check typecheck lint fmt fmt\:check test tokens\:check contrast\:check \
         deny\:check banned\:check addresses\:check links\:check workflows\:check \
         addresses\:record release \
@@ -128,6 +128,9 @@ fonts: ## Regenerate the font subsets in public/fonts/ from pinned upstream file
 
 counter: ## Fetch GoatCounter's count.js into public/goatcounter/ from a pinned release (needs the network)
 	scripts/counter.sh
+
+images: ## Render the link-preview card and the icons into public/ from the tokens, fonts and opening (needs Chrome)
+	@node scripts/images.ts
 
 experience\:import: ## Copy the résumé export into src/data/, then check every citation against it: make experience:import RESUME=<checkout>
 	@DENYLIST="$(DENYLIST)" node scripts/import-experience.ts "$(RESUME)" src/data/experience.json

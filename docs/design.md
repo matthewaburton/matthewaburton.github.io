@@ -179,6 +179,11 @@ exempt. When a pair fails, change the color, never the minimum.
 - Light and dark themes follow `prefers-color-scheme`; a control in the navigation switches
   them, and the choice is remembered. Choosing the system's own theme again forgets the
   choice. Without JavaScript the control is hidden and the system setting applies.
+- A link preview shows the site's card: the name and the address, then the opening and its
+  lede at the ruled margin, on paper. The icon is a cream M on a tile of `accent`. Both are
+  drawn from the tokens and the fonts (`make images`).
+- An address the site doesn't hold gets a page that says so and points to the Writing
+  index. It is never indexed, and the counter still counts it, under the address asked for.
 
 The layout tokens. Where a token has a phone value, it applies at or below `layout-phone`.
 

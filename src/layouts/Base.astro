@@ -11,6 +11,7 @@ import { version } from "../lib/version"
 // each page view to the counter, and the colophon says so.
 import { COUNTER } from "../lib/counter.ts"
 import { color } from "../styles/tokens.ts"
+import { CARD, ICONS } from "../lib/card.ts"
 
 interface Props {
   title: string
@@ -19,12 +20,21 @@ interface Props {
    * never one written for the purpose (docs/design.md, Register).
    */
   description?: string
+  /** A page that isn't at an address of its own, such as the 404 page: not indexed, and named nowhere. */
+  noindex?: boolean
 }
 
-const { title, description } = Astro.props
+const { title, description, noindex = false } = Astro.props
 
 // The page's own address, which search engines and link previews take as its name.
-const canonical = new URL(Astro.url.pathname, Astro.site).href
+const canonical = noindex ? undefined : new URL(Astro.url.pathname, Astro.site).href
+
+// The card a link preview shows, the same for every page (src/lib/card.ts), and its text.
+const card = new URL(CARD.path, Astro.site).href
+const opening = await getEntry("home", "home")
+const cardText = opening
+  ? `Matt Burton, mattburton.dev. ${opening.data.title} ${opening.data.lede}`
+  : "Matt Burton, mattburton.dev."
 
 // The navigation, the same on every page. Current work has a page of its own; the projects
 // are summarized on the home page, so their link leads there. Each link appears once there
@@ -45,13 +55,22 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
     {description && <meta name="description" content={description} />}
     <meta property="og:site_name" content="Matt Burton" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
-    <meta property="og:url" content={canonical} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={card} />
+    <meta property="og:image:width" content={String(CARD.width)} />
+    <meta property="og:image:height" content={String(CARD.height)} />
+    <meta property="og:image:alt" content={cardText} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={ICONS.favicon.path} sizes="32x32" />
+    <link rel="icon" href={ICONS.icon.path} type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href={ICONS.touch.path} />
     {/* A phone's browser bars take the page's paper: the system's theme, or the one the
          switch has chosen (ThemeSwitch.astro), so each meta holds both colors. */}
     {(["light", "dark"] as const).map(scheme => (

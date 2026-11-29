@@ -13,6 +13,7 @@ import { tmpdir } from "node:os"
 import { join, relative, sep } from "node:path"
 import { before, test } from "node:test"
 import { walk } from "../scripts/lib/html.ts"
+import { CARD, ICONS } from "../src/lib/card.ts"
 import { COUNTER } from "../src/lib/counter.ts"
 import { color } from "../src/styles/tokens.ts"
 
@@ -239,6 +240,56 @@ test("a phone's browser bars take the paper of each theme", () => {
       ),
     )
   }
+})
+
+test("every page shows the card in a link preview, and the icons in a tab or on a home screen", () => {
+  // A PNG's width and height, from its header.
+  const size = (bytes: Buffer) => [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
+  const built = (path: string) => readFileSync(join(SITE, path))
+  assert.deepEqual(size(built(CARD.path)), [CARD.width, CARD.height])
+  assert.deepEqual(size(built(ICONS.icon.path)), [ICONS.icon.size, ICONS.icon.size])
+  assert.deepEqual(size(built(ICONS.touch.path)), [ICONS.touch.size, ICONS.touch.size])
+  // The .ico holds one PNG of its size, after its 22-byte header.
+  const ico = built(ICONS.favicon.path)
+  assert.deepEqual([ico.readUInt16LE(2), ico.readUInt16LE(4), ico[6]], [1, 1, ICONS.favicon.size])
+  assert.deepEqual(size(ico.subarray(22)), [ICONS.favicon.size, ICONS.favicon.size])
+  const title = OPENING.match(/^title: (.+)$/m)![1]!
+  for (const address of ["/", "/notes/", "/projects/a-project/"]) {
+    const html = page(address)
+    has(
+      html,
+      new RegExp(
+        `<meta property="og:image" content="https://mattburton\\.dev${escaped(CARD.path)}">`,
+      ),
+    )
+    has(html, new RegExp(`<meta property="og:image:width" content="${CARD.width}">`))
+    has(html, new RegExp(`<meta property="og:image:height" content="${CARD.height}">`))
+    has(
+      html,
+      new RegExp(
+        `<meta property="og:image:alt" content="Matt Burton, mattburton\\.dev\\. ${escaped(title)} `,
+      ),
+    )
+    has(html, /<meta name="twitter:card" content="summary_large_image">/)
+    has(html, new RegExp(`<link rel="icon" href="${escaped(ICONS.favicon.path)}" sizes="32x32">`))
+    has(
+      html,
+      new RegExp(
+        `<link rel="icon" href="${escaped(ICONS.icon.path)}" type="image/png" sizes="192x192">`,
+      ),
+    )
+    has(html, new RegExp(`<link rel="apple-touch-icon" href="${escaped(ICONS.touch.path)}">`))
+  }
+})
+
+test("an address the site doesn't hold gets a page of its own, which no search engine indexes", () => {
+  const html = readFileSync(join(SITE, "404.html"), "utf8")
+  has(html, /<meta name="robots" content="noindex">/)
+  lacks(html, /<link rel="canonical"|<meta property="og:url"/)
+  assert.equal(html.match(/<h1\b/g)?.length, 1)
+  has(html, /<h1 class="title"[^>]*>No page at this address<\/h1>/)
+  has(html, /<a href="\/notes\/"[^>]*>Writing index<\/a>/)
+  has(html, /data-goatcounter=/)
 })
 
 test("a typogram is drawn as a figure in the theme's ink, with its caption", () => {
