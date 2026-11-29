@@ -8,6 +8,9 @@
 //   like a link, so a forward to nothing fails.
 // - Nothing loads from another site: no font, stylesheet, script or image. A plain <a> link
 //   to another site is fine; it is never fetched here.
+// - Another of the account's Pages sites shares this domain at its own path (RESERVED): a
+//   link there is fine and isn't checked, loading from it counts as loading from another
+//   site, and nothing may be built there.
 // - No mailto: or tel: links (content rule 8), and no javascript: links.
 
 import { existsSync, readFileSync, statSync } from "node:fs"
@@ -17,6 +20,16 @@ import { decodeEntities, walk } from "./lib/html.ts"
 const ROOT = join(import.meta.dirname, "..")
 const DIST = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "dist")
 const SITE = "https://mattburton.dev"
+
+/**
+ * Paths on this domain that another of the account's GitHub Pages sites serves, and whose
+ * site it is. A project site takes the account's custom domain at /<repository>/, and
+ * GitHub doesn't say which site wins a path both claim.
+ */
+const RESERVED: [path: string, owner: string][] = [
+  ["/critical-rhino/", "Critical Rhino's own site"],
+]
+const ownerOf = (pathname: string) => RESERVED.find(([path]) => pathname.startsWith(path))?.[1]
 
 if (!existsSync(DIST)) {
   console.error(`links:check: ${relative(ROOT, DIST)}/ not found; run make build first`)
@@ -64,6 +77,15 @@ interface Reference {
 
 const references: Reference[] = []
 const problems: string[] = []
+
+for (const file of files) {
+  const owner = ownerOf(addressOf(file))
+  if (owner) {
+    problems.push(
+      `${relative(ROOT, file)}: ${addressOf(file)} belongs to ${owner}; build nothing there`,
+    )
+  }
+}
 
 for (const page of pages) {
   const html = readFileSync(page, "utf8")
@@ -130,6 +152,11 @@ for (const ref of references) {
   const resolved = new URL(url, SITE + ref.base)
   if (resolved.origin !== SITE) {
     if (ref.loads) problems.push(`${where}: loads ${url} from another site; serve it from this one`)
+    continue
+  }
+  const owner = ownerOf(resolved.pathname)
+  if (owner) {
+    if (ref.loads) problems.push(`${where}: loads ${url} from ${owner}; serve it from this one`)
     continue
   }
   const target = fileFor(resolved.pathname)

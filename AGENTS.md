@@ -247,7 +247,9 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
     the built site, to a page or a forward.
   - `make links:check`: every link and reference in the built site resolves, fragments
     included, and so does every forward's destination; nothing loads from another site;
-    no `mailto:` or `tel:` links.
+    no `mailto:` or `tel:` links. `/critical-rhino/` belongs to Critical Rhino's own site, a
+    Pages site of the same account that this domain also serves: links there pass, and
+    nothing is built there.
 
   The entry rules and the citation check run on every build, so `make build` fails on a
   broken one.

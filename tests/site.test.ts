@@ -286,3 +286,29 @@ test("a forward to nothing, or with no destination, fails the link check", () =>
   assert.match(result.output, /7\/index\.html <meta refresh>: \/notes\/gone\/ doesn't exist/)
   assert.match(result.output, /8\/index\.html: a meta refresh without a destination/)
 })
+
+test("Critical Rhino's path takes links, but no load and no page of this site's", () => {
+  const dir = mkdtempSync(join(tmpdir(), "site-test-"))
+  writeFileSync(
+    join(dir, "index.html"),
+    `<!doctype html><title>Home</title><a href="https://mattburton.dev/critical-rhino/">its site</a>\n`,
+  )
+  const links = check("check-links.ts", dir)
+  assert.equal(links.status, 0, links.output)
+  writeFileSync(
+    join(dir, "logo.html"),
+    `<!doctype html><title>Logo</title><img src="/critical-rhino/logo.svg" alt="">\n`,
+  )
+  mkdirSync(join(dir, "critical-rhino"))
+  writeFileSync(join(dir, "critical-rhino", "index.html"), `<!doctype html><title>Clash</title>\n`)
+  const result = check("check-links.ts", dir)
+  assert.equal(result.status, 1)
+  assert.match(
+    result.output,
+    /logo\.html <img src>: loads \/critical-rhino\/logo\.svg from Critical Rhino's/,
+  )
+  assert.match(
+    result.output,
+    /critical-rhino\/index\.html: \/critical-rhino\/ belongs to Critical Rhino's/,
+  )
+})
