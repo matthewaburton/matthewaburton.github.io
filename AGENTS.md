@@ -185,6 +185,10 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   line of `text`; any prose in its body appears on `/now/` only. `/now/` shows every line,
   and the home page the active ones, with a link to the rest. Until the file exists,
   neither appears, and the navigation leaves out its link.
+- A `released` line names its project's latest release as major and minor
+  (`xmind-mcp 0.2`), so a patch release leaves it true. When a project releases a new minor
+  or major version, the next release of the site updates its line, and every line is
+  checked against the projects' releases before each release of the site.
 - The rest is drawn from the entries, leaving out withdrawn ones, and from the export's most
   recent roles. A section with nothing in it is left out, along with any link to it.
 
