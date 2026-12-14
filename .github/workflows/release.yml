@@ -1,6 +1,7 @@
 # On an annotated vX.Y.Z tag: check everything again, check the tag and its notes as make
-# release did, and create the GitHub release with the tag's message as its notes. The
-# deploy to GitHub Pages stays off until launch. AGENTS.md has the release steps.
+# release did, and create the GitHub release with the tag's message as its notes. Then
+# ask the GitHub profile to redraw from it. The deploy to GitHub Pages stays off until
+# launch. AGENTS.md has the release steps.
 name: Release
 
 on:
@@ -64,3 +65,21 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # The GitHub profile, matthewaburton/matthewaburton, draws itself from the site's latest
+  # release. Its daily run would catch up; this redraws it now. It turns the profile's
+  # workflow on first, since GitHub turns a schedule off after 60 days without activity.
+  # PROFILE_WORKFLOW_TOKEN is a fine-grained token with Actions read and write on that one
+  # repository. When it expires, this job fails and the rest of the release is unaffected.
+  profile:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      GH_TOKEN: ${{ secrets.PROFILE_WORKFLOW_TOKEN }}
+      PROFILE_REPO: matthewaburton/matthewaburton
+    steps:
+      - name: Turn the profile's workflow on, in case GitHub turned it off
+        run: gh workflow enable profile.yml -R "$PROFILE_REPO"
+      - name: Redraw the profile from this release
+        run: gh workflow run profile.yml -R "$PROFILE_REPO"

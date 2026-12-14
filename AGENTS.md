@@ -314,10 +314,16 @@ To release:
 The release workflow runs `make check` again, then refuses a tag that isn't annotated or
 doesn't match `VERSION`, notes that fail the checks, and from v1.0.0 an incomplete address
 record (`node scripts/release.ts --verify`). It creates the GitHub release with the tag's
-notes and deploys to Pages. The site changes only on a release.
+notes, deploys to Pages, and asks the GitHub profile to redraw from the release. The site
+changes only on a release.
 
 - Both workflows read the deny list from the `DENY_TERMS` repository secret, and fail
   without it.
 - The deploy runs only when the `DEPLOY_PAGES` repository variable is `true`. It stays unset
   until launch (v1.0.0), so nothing deploys before then. At launch, the `github-pages`
   environment also needs a rule that allows `v*` tags.
+- The profile job turns on and runs the workflow in `matthewaburton/matthewaburton` with the
+  `PROFILE_WORKFLOW_TOKEN` repository secret: a fine-grained token with Actions read and
+  write on that repository alone. It expires in December 2027. Before then, create one with
+  the same scope and replace the secret (`gh secret set PROFILE_WORKFLOW_TOKEN`). If it
+  lapses, only that job fails, and the profile catches up on its daily run.
