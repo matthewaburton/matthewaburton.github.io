@@ -4,7 +4,7 @@ number: 2
 title: sheets-mcp
 summary: An unofficial MCP server, in Go, that gives AI clients read and write access to Google Sheets, answering in TOON, a compact format, to cut the tokens a model reads.
 repository: https://github.com/mab-go/sheets-mcp
-connects: [1, 3, 5, 8]
+connects: [1, 3, 5, 8, 13]
 ---
 
 ## problem
@@ -51,4 +51,4 @@ and nothing else: no formatting, no charts, and no adding or removing sheets.
 ## connects to
 
 It logs through [](/8/), shares the shape of [](/1/) and [](/5/), and shares skills with
-[](/3/).
+[](/3/). Its banner is drawn with [](/13/).

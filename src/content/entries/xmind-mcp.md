@@ -4,7 +4,7 @@ number: 1
 title: xmind-mcp
 summary: An unofficial MCP server, in Go, that lets AI clients read and edit XMind mind maps on disk. It writes back properties it doesn't recognize, and refuses a save it can't make safely.
 repository: https://github.com/mab-go/xmind-mcp
-connects: [2, 3, 5, 6, 8]
+connects: [2, 3, 5, 6, 8, 13]
 ---
 
 ## problem
@@ -54,4 +54,5 @@ is open in XMind is best left alone, since the app may overwrite the change when
 ## connects to
 
 It logs through [](/8/) and shares skills with [](/3/), adapted to it. [](/2/) and
-[](/5/) share its shape: a local server in Go, one handler per tool, and errors the model can act on. Its diagram is drawn with [](/6/).
+[](/5/) share its shape: a local server in Go, one handler per tool, and errors the model can act on. Its diagram is drawn with [](/6/),
+and its banner with [](/13/).

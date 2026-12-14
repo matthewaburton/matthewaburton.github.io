@@ -4,7 +4,7 @@ number: 5
 title: trello-mcp
 summary: An unofficial MCP server, in Go, that gives AI clients access to Trello boards, lists and cards, so that an agent can keep a board up to date.
 repository: https://github.com/mab-go/trello-mcp
-connects: [1, 2, 3, 8]
+connects: [1, 2, 3, 8, 13]
 ---
 
 ## problem
@@ -34,4 +34,4 @@ boards.
 ## connects to
 
 It logs through [](/8/), shares the shape of [](/1/) and [](/2/), and shares skills with
-[](/3/).
+[](/3/). Its banner is drawn with [](/13/).
