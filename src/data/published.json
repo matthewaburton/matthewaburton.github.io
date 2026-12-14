@@ -47,6 +47,14 @@
     {
       "number": 12,
       "id": "why-this-site-is-numbered"
+    },
+    {
+      "number": 13,
+      "id": "pinax"
+    },
+    {
+      "number": 14,
+      "id": "proxenos"
     }
   ],
   "addresses": [
@@ -55,6 +63,8 @@
     "/10/",
     "/11/",
     "/12/",
+    "/13/",
+    "/14/",
     "/2/",
     "/3/",
     "/4/",
@@ -71,6 +81,7 @@
     "/projects/critical-rhino/",
     "/projects/golem/",
     "/projects/logging/",
+    "/projects/pinax/",
     "/projects/predictioneers-game-skill/",
     "/projects/sheets-mcp/",
     "/projects/trello-mcp/",
