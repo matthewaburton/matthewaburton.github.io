@@ -1,14 +1,15 @@
 ---
 // A text from the résumé export, with its two inline forms rendered: `code` spans and
-// [text](url) links. Everything else is literal text (parseInline in src/lib/experience.ts).
+// [text](url) links. Everything else is literal text, with its punctuation set
+// (displayInline in src/lib/experience.ts).
 
-import { parseInline } from "../lib/experience.ts"
+import { displayInline } from "../lib/experience.ts"
 
 interface Props {
   text: string
 }
 
-const parts = parseInline(Astro.props.text)
+const parts = displayInline(Astro.props.text)
 ---
 
 {parts.map(part =>

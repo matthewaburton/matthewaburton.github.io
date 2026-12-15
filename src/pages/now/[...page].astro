@@ -1,7 +1,8 @@
 ---
-import { getEntry, render } from "astro:content"
+import { render } from "astro:content"
 import Base from "../../layouts/Base.astro"
 import WorkList from "../../components/WorkList.astro"
+import { readNow } from "../../lib/collection.ts"
 import { formatMonth } from "../../lib/experience.ts"
 
 // Current work in full (src/content/now.md): everything active, on hold and released, as of
@@ -9,10 +10,10 @@ import { formatMonth } from "../../lib/experience.ts"
 // shows what is active. Until the file is written, there is no page.
 
 export async function getStaticPaths() {
-  return (await getEntry("now", "now")) ? [{ params: { page: undefined } }] : []
+  return (await readNow()) ? [{ params: { page: undefined } }] : []
 }
 
-const now = (await getEntry("now", "now"))!
+const now = (await readNow())!
 const { Content } = await render(now)
 const hasProse = (now.body ?? "").trim() !== ""
 ---

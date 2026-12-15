@@ -5,6 +5,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   checkCitations,
+  displayInline,
+  displayRoles,
   entryText,
   fingerprint,
   formatRange,
@@ -235,6 +237,47 @@ test("the renderer parses code spans and links, and nothing else", () => {
   ]) {
     assert.deepEqual(parseInline(literal), [{ kind: "text", text: literal }], literal)
   }
+})
+
+test("the page sets the export's punctuation as it prints it, and never in code", () => {
+  assert.deepEqual(
+    displayInline(`The team's "core" -- see [Matt's notes](https://example.com/it's).`),
+    [
+      { kind: "text", text: "The team’s “core” – see " },
+      { kind: "link", text: "Matt’s notes", href: "https://example.com/it's" },
+      { kind: "text", text: "." },
+    ],
+  )
+  // A code span counts as a word, so what follows it is set in its context; its own text,
+  // like an address, is printed as written.
+  assert.deepEqual(displayInline("The `id`'s `'raw'` form"), [
+    { kind: "text", text: "The " },
+    { kind: "code", text: "id" },
+    { kind: "text", text: "’s " },
+    { kind: "code", text: "'raw'" },
+    { kind: "text", text: " form" },
+  ])
+})
+
+test("the roles are set as a page prints them, and the export is left as written", () => {
+  const raw = exported()
+  raw.sections[0].title = "Matt's experience"
+  roles(raw)[0].organization = "Acme's lab"
+  roles(raw)[0].positions[0].title = 'Engineer -- "core"'
+  roles(raw)[0].bullets[1].text = "Led the team's work."
+  const experience = loadExperience(raw)
+  const before = JSON.stringify(experience)
+  const shown = displayRoles(rolesOf(experience))
+  assert.equal(shown.title, "Matt’s experience")
+  assert.equal(shown.entries[0]!.organization, "Acme’s lab")
+  assert.equal(shown.entries[0]!.positions[0]!.title, "Engineer – “core”")
+  // Bullets are set as they print (displayInline), so a quote in code is never touched.
+  assert.equal(shown.entries[0]!.bullets[1]!.text, "Led the team's work.")
+  assert.equal(JSON.stringify(experience), before)
+  assert.equal(
+    entryText(rolesOf(experience).entries[0]!),
+    'Acme\'s lab\nEngineer -- "core" 2020-01 present',
+  )
 })
 
 test("dates read as the résumé shows them", () => {

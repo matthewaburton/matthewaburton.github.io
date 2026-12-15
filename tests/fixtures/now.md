@@ -4,7 +4,7 @@ items:
   - state: active
     text: Current work lists what is active, marked in green.
   - state: on hold
-    text: What is on hold is marked in blue.
+    text: What's on hold is marked in blue.
   - state: released
     text: What was released is marked in the secondary ink.
 ---

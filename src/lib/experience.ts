@@ -9,6 +9,7 @@
 
 import { createHash } from "node:crypto"
 import { z } from "astro/zod"
+import { smartPunctuation } from "./typography.ts"
 
 /** The export format this site knows. A new one is taught here before it is imported. */
 export const SCHEMA_VERSION = 2
@@ -277,6 +278,41 @@ export function parseInline(text: string): Inline[] {
   if (last < text.length) parts.push({ kind: "text", text: text.slice(last) })
   return parts
 }
+
+/**
+ * A text from the export as a page prints it: its runs, with the punctuation of the text and
+ * of each link's text set as typographic marks (src/lib/typography.ts). Each run is set in
+ * the context of the one before it, and a code span counts as a word, so `id`'s prints as
+ * id’s. Code and addresses print as they are. The export itself is never changed: its
+ * fingerprints and checks read the text as written.
+ */
+export function displayInline(text: string): Inline[] {
+  let before = ""
+  return parseInline(text).map(part => {
+    if (part.kind === "code") {
+      before = "a"
+      return part
+    }
+    const set = { ...part, text: smartPunctuation(part.text, before) }
+    before = [...set.text].at(-1) ?? before
+    return set
+  })
+}
+
+/**
+ * The roles as a page prints them: the section's title, each organization and each position
+ * with their punctuation set. Bullets are left as written, for displayInline to set as it
+ * prints them, so a quote in a code span stays as it is.
+ */
+export const displayRoles = (roles: Roles): Roles => ({
+  ...roles,
+  title: smartPunctuation(roles.title),
+  entries: roles.entries.map(role => ({
+    ...role,
+    organization: smartPunctuation(role.organization),
+    positions: role.positions.map(p => ({ ...p, title: smartPunctuation(p.title) })),
+  })),
+})
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 

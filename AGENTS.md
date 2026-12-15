@@ -34,10 +34,12 @@ src/data/             published.json: every entry number and address ever publis
                       experience.json: the résumé export, as make experience:import copies it
 src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
 src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
-                      collection.ts reads the entries for pages, typograms.ts draws their
-                      diagrams, code-wrap.ts marks code lines so they wrap, version.ts reads
-                      VERSION, counter.ts names the visit counter, sitemap.ts writes the
-                      sitemap, card.ts names the link-preview card and the icons
+                      collection.ts reads the entries, the opening and current work for
+                      pages, typography.ts sets the punctuation outside the Markdown,
+                      typograms.ts draws the entries' diagrams, code-wrap.ts marks code lines
+                      so they wrap, version.ts reads VERSION, counter.ts names the visit
+                      counter, sitemap.ts writes the sitemap, card.ts names the link-preview
+                      card and the icons
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
@@ -142,6 +144,8 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   its confidence word; for a project `repository`, its public repository's `https://`
   address. `cites` and `withdrawn` are described below. The schema refuses any other key,
   and a confidence word on a project.
+- Front matter is written with plain `'`, `"`, `--` and `...`, as the text is. Pages set
+  them as typographic marks, by the Markdown's rules (`src/lib/typography.ts`).
 - The file name is the address: `src/content/entries/critical-rhino.md` is
   `/projects/critical-rhino/` for a project, or `/notes/critical-rhino/` for a note. It is
   lowercase words joined by hyphens. A lab entry has no page and no text: its summary
@@ -175,16 +179,16 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 ## The home page
 
 - The opening is `src/content/home.md`: its `title`, `lede` and `cites` in front matter,
-  its paragraphs in the body. It is used as written; the phase 1 document gives the rules
-  an edit to it keeps to.
+  its paragraphs in the body. It is used as written, with its punctuation set as an
+  entry's is; the phase 1 document gives the rules an edit to it keeps to.
 - Its `selected` lists the entries the home page leads with, as Selected work, in the order
   given. Each must be a current entry, named once; the build refuses anything else. A
   selected entry also stays in its usual group, so every group is complete.
 - Current work is `src/content/now.md`: `updated`, the month it was last brought up to
   date (`YYYY-MM`), and `items`, each a `state` (`active`, `on hold` or `released`) and one
-  line of `text`; any prose in its body appears on `/now/` only. `/now/` shows every line,
-  and the home page the active ones, with a link to the rest. Until the file exists,
-  neither appears, and the navigation leaves out its link.
+  line of `text`, its punctuation set as an entry's is; any prose in its body appears on
+  `/now/` only. `/now/` shows every line, and the home page the active ones, with a link to
+  the rest. Until the file exists, neither appears, and the navigation leaves out its link.
 - A `released` line names its project's latest release as major and minor
   (`xmind-mcp 0.2`), so a patch release leaves it true. When a project releases a new minor
   or major version, the next release of the site updates its line, and every line is
@@ -198,6 +202,9 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   page renders. Never edit it by hand: change the résumé repository, then run
   `make experience:import RESUME=<its checkout>`, which copies the export byte for byte.
   The checkout's path is given on the command line or in the environment, never committed.
+- The pages set the export's punctuation as they print it, as they set an entry's, and
+  leave code spans and addresses as written. The file, its fingerprints and its checks keep
+  the export's own text.
 - The import refuses a missing export, and never falls back to the copy committed here. It
   also refuses a draft, an unknown `schemaVersion`, any section or field the site doesn't
   render, contact details, a deny-list term and a banned phrase, and copies nothing. The

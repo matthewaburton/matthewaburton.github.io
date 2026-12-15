@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { CARD, ICONS } from "../src/lib/card.ts"
+import { CARD, cardOpening, ICONS } from "../src/lib/card.ts"
 import { color } from "../src/styles/tokens.ts"
 import { tokensCss } from "../src/styles/tokens-css.ts"
 
@@ -33,12 +33,7 @@ const fonts = readFileSync(join(ROOT, "src", "styles", "fonts.css"), "utf8").rep
   `url("file://${PUBLIC}/fonts/`,
 )
 
-const field = (name: string) => {
-  const home = readFileSync(join(ROOT, "src", "content", "home.md"), "utf8")
-  const value = new RegExp(`^${name}: (.+)$`, "m").exec(home)?.[1]
-  if (!value) throw new Error(`src/content/home.md has no ${name}`)
-  return value.replace(/^"(.*)"$/, "$1")
-}
+const opening = cardOpening(readFileSync(join(ROOT, "src", "content", "home.md"), "utf8"))
 
 const escape = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -91,7 +86,7 @@ h1 { margin: 0; max-width: 820px; font-size: 84px; font-weight: var(--weight-med
   `<div class="card">
   <header><div class="name">Matt Burton</div><div class="domain">mattburton.dev</div></header>
   <div class="row"><div class="margin"><span class="label">about</span></div>
-  <div class="main"><h1>${escape(field("title"))}</h1><p class="lede">${escape(field("lede"))}</p></div></div>
+  <div class="main"><h1>${escape(opening.title)}</h1><p class="lede">${escape(opening.lede)}</p></div></div>
 </div>`,
 )
 

@@ -1,10 +1,9 @@
 ---
 import "../styles/fonts.css"
 import "../styles/base.css"
-import { getEntry } from "astro:content"
 import ThemeSwitch from "../components/ThemeSwitch.astro"
 import Profiles from "../components/Profiles.astro"
-import { allEntries } from "../lib/collection.ts"
+import { allEntries, readNow, readOpening } from "../lib/collection.ts"
 import { tokensCss } from "../styles/tokens-css.ts"
 import { version } from "../lib/version"
 // Visits are counted without cookies: the site's own copy of GoatCounter's script reports
@@ -31,7 +30,7 @@ const canonical = noindex ? undefined : new URL(Astro.url.pathname, Astro.site).
 
 // The card a link preview shows, the same for every page (src/lib/card.ts), and its text.
 const card = new URL(CARD.path, Astro.site).href
-const opening = await getEntry("home", "home")
+const opening = await readOpening()
 const cardText = opening
   ? `Matt Burton, mattburton.dev. ${opening.data.title} ${opening.data.lede}`
   : "Matt Burton, mattburton.dev."
@@ -39,7 +38,7 @@ const cardText = opening
 // The navigation, the same on every page. Current work has a page of its own; the projects
 // are summarized on the home page, so their link leads there. Each link appears once there
 // is something to show.
-const hasNow = (await getEntry("now", "now")) !== undefined
+const hasNow = (await readNow()) !== undefined
 const hasProjects = (await allEntries()).some(e => e.kind === "project" && !e.withdrawn)
 const nav = [
   ...(hasNow ? [{ href: "/now/", label: "Now" }] : []),

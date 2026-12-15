@@ -1,12 +1,12 @@
 ---
-import { getEntry, render } from "astro:content"
+import { render } from "astro:content"
 import Base from "../layouts/Base.astro"
 import EntryGroup from "../components/EntryGroup.astro"
 import Profiles from "../components/Profiles.astro"
 import WorkList from "../components/WorkList.astro"
 import experienceData from "../data/experience.json"
-import { allEntries } from "../lib/collection.ts"
-import { formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
+import { allEntries, readNow, readOpening } from "../lib/collection.ts"
+import { displayRoles, formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
 import { checkSelected } from "../lib/home.ts"
 
 // The home page (docs/design.md, The home page): the opening and the profiles it points to;
@@ -14,14 +14,14 @@ import { checkSelected } from "../lib/home.ts"
 // then every note, project and lab entry in summary, and the most recent roles. A
 // section with nothing in it is left out. The colophon closes every page (Base.astro).
 
-const opening = await getEntry("home", "home")
+const opening = await readOpening()
 if (!opening) throw new Error("src/content/home.md is missing")
 const { Content: Opening } = await render(opening)
-const now = await getEntry("now", "now")
+const now = await readNow()
 const active = now?.data.items.filter(item => item.state === "active") ?? []
 
 const experience = loadExperience(experienceData)
-const roles = rolesOf(experience)
+const roles = displayRoles(rolesOf(experience))
 
 // Who the site is, for search engines: its name, its address, and the profiles it points to.
 const home = new URL("/", Astro.site).href

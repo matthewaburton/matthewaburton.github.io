@@ -63,6 +63,12 @@ three-word dotted tagline under the name, an opening "…" context line, and any
   `scripts/fonts.sh` first, then `make fonts`.
 - Labels (margin labels, the confidence words) are small caps with slight tracking. Titles
   and cross-references are normal case.
+- Punctuation is typographic everywhere a reader reads it: curly apostrophes and quotation
+  marks, en and em dashes, and the ellipsis. Copy is written with plain `'`, `"`, `--`,
+  `---` and `...`, and the build sets the marks. The Markdown processor sets them in the
+  text; `src/lib/typography.ts` sets them, by the same rules, in front matter, current work
+  and the résumé export as pages print them. Code, addresses and the files themselves keep
+  what was written.
 
 The type tokens. Sizes are given in px; the CSS sets them in rem, so they follow the
 reader's font size.

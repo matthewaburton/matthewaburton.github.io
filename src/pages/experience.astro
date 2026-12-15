@@ -2,13 +2,13 @@
 import Inline from "../components/Inline.astro"
 import Base from "../layouts/Base.astro"
 import experienceData from "../data/experience.json"
-import { formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
+import { displayRoles, formatMonth, loadExperience, rolesOf } from "../lib/experience.ts"
 
 // Every role in the résumé export: dates in the margin, the organization, each position,
 // then the line the export carries for it. No timeline is drawn (docs/design.md).
 
 const experience = loadExperience(experienceData)
-const { title, entries } = rolesOf(experience)
+const { title, entries } = displayRoles(rolesOf(experience))
 const sameSpan = (p: { from: string; to: string }, r: { from: string; to: string }) =>
   p.from === r.from && p.to === r.to
 ---

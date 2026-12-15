@@ -12,9 +12,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os"
 import { join, relative, sep } from "node:path"
 import { before, test } from "node:test"
-import { walk } from "../scripts/lib/html.ts"
-import { CARD, ICONS } from "../src/lib/card.ts"
+import { decodeEntities, pageText, walk } from "../scripts/lib/html.ts"
+import { CARD, cardOpening, ICONS } from "../src/lib/card.ts"
 import { COUNTER } from "../src/lib/counter.ts"
+import { smartPunctuation } from "../src/lib/typography.ts"
 import { color } from "../src/styles/tokens.ts"
 
 const ROOT = join(import.meta.dirname, "..")
@@ -88,7 +89,7 @@ test("cross-references read as the title and number, linked to the readable addr
   // In the text: an empty link to a short address, filled in.
   has(
     note,
-    /to <a class="xref" href="\/notes\/a-note-under-test\/">A note still under test \(5\)<\/a>/,
+    /to <a class="xref" href="\/notes\/a-note-under-test\/">A note that’s “still under test” \(5\)<\/a>/,
   )
   // A lab entry has no page, so its cross-reference lands on its row in the index.
   has(note, /<a class="xref" href="\/notes\/#3">A lab entry \(3\)<\/a>/)
@@ -150,11 +151,13 @@ test("every page has one h1 and no skipped heading, its landmarks, and a name fo
 
 test("a page names its address, and describes itself only with a sentence already on it", () => {
   const summary = (file: string) =>
-    readFileSync(join(ROOT, "tests", "fixtures", "entries", file), "utf8").match(
-      /^summary: (.+)$/m,
-    )![1]!
+    smartPunctuation(
+      readFileSync(join(ROOT, "tests", "fixtures", "entries", file), "utf8").match(
+        /^summary: (.+)$/m,
+      )![1]!,
+    )
   const described: [string, string | null][] = [
-    ["/", OPENING.match(/^lede: (.+)$/m)![1]!],
+    ["/", smartPunctuation(OPENING.match(/^lede: (.+)$/m)![1]!)],
     [
       "/notes/",
       "Every note, project and lab entry keeps the number it was given when it was written, and the entries point to one another.",
@@ -253,7 +256,8 @@ test("every page shows the card in a link preview, and the icons in a tab or on 
   const ico = built(ICONS.favicon.path)
   assert.deepEqual([ico.readUInt16LE(2), ico.readUInt16LE(4), ico[6]], [1, 1, ICONS.favicon.size])
   assert.deepEqual(size(ico.subarray(22)), [ICONS.favicon.size, ICONS.favicon.size])
-  const title = OPENING.match(/^title: (.+)$/m)![1]!
+  // The card's text, as make images sets it, is the page's.
+  const { title } = cardOpening(OPENING)
   for (const address of ["/", "/notes/", "/projects/a-project/"]) {
     const html = page(address)
     has(
@@ -302,9 +306,48 @@ test("a typogram is drawn as a figure in the theme's ink, with its caption", () 
 test("a withdrawn entry keeps its address, and its page says only why", () => {
   const withdrawn = page("/notes/a-withdrawn-note/")
   has(withdrawn, /note · withdrawn/)
-  has(withdrawn, /its page says why in one sentence\./)
+  has(withdrawn, /the entry’s page says why in one sentence\./)
   lacks(withdrawn, /Its text stays in the repository/)
   lacks(withdrawn, /Confidence:/)
+})
+
+test("front matter is set with the punctuation the Markdown gets", () => {
+  const source = readFileSync(
+    join(ROOT, "tests", "fixtures", "entries", "a-note-under-test.md"),
+    "utf8",
+  )
+  const field = (name: string) => source.match(new RegExp(`^${name}: (.+)$`, "m"))![1]!
+  const note = page("/notes/a-note-under-test/")
+  has(note, /<h1 class="title"[^>]*>A note that’s “still under test”<\/h1>/)
+  has(note, /the three confidence words, ‘holding’\./)
+  // The summary repeats the text's first paragraph, written the same way, so the two must
+  // print alike: the Markdown sets the one and src/lib/typography.ts the other.
+  const lede = note.match(/<p class="lede"[^>]*>([^<]+)<\/p>/)![1]!
+  assert.equal(
+    lede,
+    "A note that doesn’t state a rule reads as “plain prose” – nothing in its margin, and so on…",
+  )
+  assert.equal(lede, smartPunctuation(field("summary")))
+  has(note, new RegExp(`<p>${lede}</p>`))
+})
+
+test("no page shows a straight quote outside code", () => {
+  for (const file of walk(SITE).filter(file => file.endsWith(".html"))) {
+    const html = readFileSync(file, "utf8")
+      .replace(/<pre\b[\s\S]*?<\/pre>/g, "")
+      .replace(/<code\b[\s\S]*?<\/code>/g, "")
+    const straight = pageText(html).match(/.{0,30}['"].{0,30}/)
+    assert.equal(straight, null, `${relative(SITE, file)}: ${straight?.[0]}`)
+    // Nor in what a link preview or a search engine reads.
+    for (const [, content] of html.matchAll(/<meta [^>]*\bcontent="([^"]*)"/g)) {
+      assert.doesNotMatch(decodeEntities(content!), /['"]/, `${relative(SITE, file)}: ${content}`)
+    }
+    for (const [, data] of html.matchAll(/<script type="application\/ld\+json">([^<]*)</g)) {
+      assert.doesNotMatch(data!, /'|\\"/, `${relative(SITE, file)}: structured data`)
+    }
+  }
+  // The fixture site shows the real export, whose bullets are written with straight marks.
+  has(page("/experience/"), /Pennsylvania’s/)
 })
 
 test("every short address forwards to the readable one, or to a lab entry's row", () => {
@@ -357,7 +400,10 @@ const escaped = (text: string) => html(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$
 
 test("the home page opens with the opening as written, and the profiles it points to", () => {
   const home = page("/")
-  const field = (name: string) => OPENING.match(new RegExp(`^${name}: (.+)$`, "m"))![1]!
+  const field = (name: string) =>
+    smartPunctuation(OPENING.match(new RegExp(`^${name}: (.+)$`, "m"))![1]!)
+  has(home, /who the site’s about\./)
+  has(home, /what they do, “in brief”\./)
   has(
     home,
     new RegExp(`<h1 class="title" id="opening"[^>]*>\\s*${escaped(field("title"))}\\s*</h1>`),
@@ -470,7 +516,12 @@ test("the home page lists the most recent roles from the export, and links to th
   ]
   assert.deepEqual(
     shown.map(m => [m[1], m[2]]),
-    roles.slice(0, 4).map(r => [html(r.positions[0]!.title), html(r.organization)]),
+    roles
+      .slice(0, 4)
+      .map(r => [
+        html(smartPunctuation(r.positions[0]!.title)),
+        html(smartPunctuation(r.organization)),
+      ]),
   )
   has(work, /<a href="\/experience\/"[^>]*>Experience, in full →<\/a>/)
 })

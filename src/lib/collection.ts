@@ -1,13 +1,57 @@
-// The entries collection as pages read it. src/content.config.ts loads it and enforces its
-// rules; src/lib/entries.ts holds the rules and the rendering helpers.
+// The collections as pages read them: the entries, the home page's opening and current work.
+// src/content.config.ts loads them and enforces their rules; src/lib/entries.ts and
+// src/lib/home.ts hold the rules, and entries.ts the rendering helpers.
+//
+// Text from front matter is set with typographic punctuation here, as pages read it
+// (src/lib/typography.ts), and never in a schema: Astro's content cache keeps what a schema
+// produced until the file itself changes, so a schema's transform would go stale.
 
-import { getCollection, render, type CollectionEntry } from "astro:content"
-import { fillCrossRefs, inOrder, sections, type Entry, type Section } from "./entries.ts"
+import { getCollection, getEntry, render, type CollectionEntry } from "astro:content"
+import {
+  fillCrossRefs,
+  inOrder,
+  sections,
+  type Entry,
+  type EntryData,
+  type Section,
+} from "./entries.ts"
 import { fillTypograms, renderTypogram, typogramSources } from "./typograms.ts"
+import { smartPunctuation } from "./typography.ts"
 
 export type Stored = CollectionEntry<"entries">
 
-export const asEntry = (stored: Stored): Entry => ({ ...stored.data, id: stored.id })
+/** An entry's front-matter text as a page prints it. */
+function typeset(data: EntryData): EntryData {
+  const text = {
+    title: smartPunctuation(data.title),
+    summary: smartPunctuation(data.summary),
+    ...(data.withdrawn === undefined ? {} : { withdrawn: smartPunctuation(data.withdrawn) }),
+  }
+  return data.kind === "note"
+    ? { ...data, ...text, reason: smartPunctuation(data.reason) }
+    : { ...data, ...text }
+}
+
+export const asEntry = (stored: Stored): Entry => ({ ...typeset(stored.data), id: stored.id })
+
+/** The home page's opening, with its title and lede as the page prints them. */
+export async function readOpening() {
+  const opening = await getEntry("home", "home")
+  if (!opening) return undefined
+  const { title, lede } = opening.data
+  return {
+    ...opening,
+    data: { ...opening.data, title: smartPunctuation(title), lede: smartPunctuation(lede) },
+  }
+}
+
+/** Current work, if it is written, with each line as the page prints it. */
+export async function readNow() {
+  const now = await getEntry("now", "now")
+  if (!now) return undefined
+  const items = now.data.items.map(item => ({ ...item, text: smartPunctuation(item.text) }))
+  return { ...now, data: { ...now.data, items } }
+}
 
 /** Every entry as stored, in writing order. */
 export async function storedInOrder(): Promise<Stored[]> {
