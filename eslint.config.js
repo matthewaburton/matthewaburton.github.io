@@ -9,7 +9,19 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default defineConfig(
-  { ignores: ["dist/", "build/", ".astro/", ".agents/", "public/goatcounter/"] },
+  // Build output, vendored code, and what no clone holds: the private folder and the
+  // worktrees under .claude/, each of which lints itself.
+  {
+    ignores: [
+      "dist/",
+      "build/",
+      ".astro/",
+      ".agents/",
+      ".claude/",
+      ".private/",
+      "public/goatcounter/",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   astro.configs.recommended,
