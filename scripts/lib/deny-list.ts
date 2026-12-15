@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { termPattern } from "./patterns.ts"
 
 export interface Term {
   /** The term's line number in the deny list. */
@@ -39,16 +40,7 @@ export function loadTerms(path = denyListPath()): Term[] {
     .flatMap((raw, i) => {
       const term = raw.trim()
       if (term === "" || term.startsWith("#")) return []
-      const body = term
-        .split(/\s+/)
-        .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-        .join("\\s+")
-      return [
-        {
-          line: i + 1,
-          pattern: new RegExp(`(?<![\\p{L}\\p{N}_])${body}(?![\\p{L}\\p{N}_])`, "giu"),
-        },
-      ]
+      return [{ line: i + 1, pattern: termPattern(term) }]
     })
   if (terms.length === 0) throw new Error(`deny list at ${path} has no terms`)
   return terms

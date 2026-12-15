@@ -27,6 +27,16 @@ test("a space in a term matches any whitespace, across lines", () => {
   assert.equal(hits[0]!.line, 2)
 })
 
+test("a quote in a term matches any form of it, straight or curly", () => {
+  const quoted = loadTerms(list('o\'zebra\nsay "red fox"\nfox’s den\n'))
+  for (const text of ["o'zebra", "O’zebra", "o‘zebra", 'say "red fox"', "say “red fox”"]) {
+    assert.equal(findTerms(quoted, "f", text).length, 1, text)
+  }
+  // A term written with a curly mark finds a straight one too.
+  assert.equal(findTerms(quoted, "f", "the fox's den").length, 1)
+  assert.equal(findTerms(quoted, "f", "ozebra, o-zebra, say red fox").length, 0)
+})
+
 test("a hit names the term's line in the list, never the term", () => {
   const [hit] = findTerms(terms, "notes.md", "one zebra")
   assert.equal(hit!.termLine, 2)

@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { pageText, walk } from "./lib/html.ts"
+import { phrasePattern } from "./lib/patterns.ts"
 
 const ROOT = join(import.meta.dirname, "..")
 const LIST = join(ROOT, "scripts", "banned-phrases.txt")
@@ -14,16 +15,7 @@ const phrases = readFileSync(LIST, "utf8")
   .split("\n")
   .map(line => line.trim())
   .filter(line => line !== "" && !line.startsWith("#"))
-  .map(phrase => ({
-    phrase,
-    pattern: new RegExp(
-      `(?<![\\p{L}\\p{N}_])${phrase
-        .split(/[\s-]+/)
-        .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-        .join("[\\s-]+")}(?![\\p{L}\\p{N}_])`,
-      "giu",
-    ),
-  }))
+  .map(phrase => ({ phrase, pattern: phrasePattern(phrase) }))
 
 function find(source: string, text: string): string[] {
   return phrases.flatMap(({ phrase, pattern }) =>

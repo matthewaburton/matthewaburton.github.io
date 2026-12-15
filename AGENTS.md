@@ -50,7 +50,8 @@ public/fonts/         the font subsets, each family beside its OFL.txt
 public/goatcounter/   GoatCounter's count.js, which counts visits, unchanged, beside its ISC.txt
 public/robots.txt     lets every crawler in and names the sitemap
 public/*.png, .ico    the link-preview card and the icons, as make images renders them
-scripts/              build and check scripts, run by make; hooks/ holds the git hooks
+scripts/              build and check scripts, run by make; lib/ holds their shared code,
+                      and hooks/ the git hooks
 .github/workflows/    ci.yml runs every check on every push; release.yml runs on a tag
 tests/                unit tests and fixtures for the checks (make test); fixtures/entries/,
                       fixtures/home.md and fixtures/now.md hold the fixture site's entries,
@@ -259,9 +260,11 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
     its minimum in both themes, and the measured tables in `docs/design.md` are right.
   - `make deny:check`: no term from the deny list in any tracked or new file, any path, or
     the built site. It builds the site first, and reports a hit by the term's line number
-    in the list, never the term.
+    in the list, never the term. A term matches as whole words, ignoring case, and a quote
+    in it matches straight or curly (`scripts/lib/patterns.ts`).
   - `make banned:check`: the built site's text, including alt text and descriptions, holds
-    no phrase from `scripts/banned-phrases.txt` (content rule 7).
+    no phrase from `scripts/banned-phrases.txt` (content rule 7), matched as the deny
+    list's terms are.
   - `make addresses:check`: every address in `src/data/published.json` still resolves in
     the built site, to a page or a forward.
   - `make links:check`: every link and reference in the built site resolves, fragments
