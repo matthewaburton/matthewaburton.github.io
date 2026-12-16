@@ -8,8 +8,8 @@ Matt Burton's personal site, served by GitHub Pages from this repository at
 1. **A calling card.** Who Matt is, what he has built, and his experience, for every reader:
    hiring managers, founders and investors, engineers who come across his tools, and Matt
    himself.
-2. **Writing.** Notes, most of them adapted from design documents already written, with no
-   posting schedule.
+2. **Writing.** Notes: findings from the lab's research, and notes adapted from design
+   documents already written, with no posting schedule.
 3. **A workbench.** Live, working demonstrations: figures you can operate, tools you can
    try.
 
@@ -59,7 +59,7 @@ implementation guides. [`docs/design.md`](../docs/design.md) records the approve
 | --- | --------------------------------------- | ------------------------------------------------------------------------------------ | ---------- |
 | 0   | [Foundation](phase-0-foundation.md)     | Stack, tokens, checks, and the release pipeline, with nothing deployed.              | no deploy  |
 | 1   | [Calling card](phase-1-calling-card.md) | Home, projects, experience, `/now`, and the Writing index; launch on mattburton.dev. | **v1.0.0** |
-| 2   | [Writing](phase-2-writing.md)           | The notes system and the first notes.                                                | v1.x       |
+| 2   | [Writing](phase-2-writing.md)           | Drafts, dates, a feed and the first notes, ready for the lab's findings.             | v1.x       |
 | 3   | [Workbench](phase-3-workbench.md)       | Live demonstrations and reusable figure components.                                  | v1.x       |
 
 The order reflects two principles:
@@ -101,6 +101,15 @@ Recorded so they are not reopened by accident. Dates are when Matt decided.
 | Experience omits the export's Open Source section; the project pages cover open-source work                                               | 2026-11-28 |
 | Experience shows one line per role and no skills; a cited bullet it doesn't show travels as its fingerprint alone                         | 2026-11-28 |
 | GoatCounter's script is served from the site; its counter is the only outside address a page contacts                                     | 2026-11-28 |
+| Project pages link a project's own site, its documentation and where to install it, where those exist                                     | 2026-12-15 |
+| The lab's findings are published as a series of numbered notes; the repositories hold the method and the commentary                       | 2026-12-15 |
+| Drafts stay on one `drafts` branch, marked as drafts and backed up to a private remote; the pre-push hook sends them nowhere else         | 2026-12-15 |
+| A draft's number is provisional until a release records it; published numbers have no gaps                                                | 2026-12-15 |
+| The release records publication dates, revisions and confidence changes; a note shows its history, a project its date                     | 2026-12-15 |
+| An Atom feed at `/feed.xml` carries every entry, in full, with diagrams as their captions and a link                                      | 2026-12-15 |
+| The home page shows the five most recent notes; projects and lab entries stay complete                                                    | 2026-12-15 |
+| Notes stay Markdown in Phase 2; interactive figures wait for Phase 3                                                                      | 2026-12-15 |
+| A revision or a withdrawal is a minor release, as a changed confidence word is                                                            | 2026-12-15 |
 
 ## Open questions
 

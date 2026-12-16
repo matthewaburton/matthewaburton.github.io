@@ -1,7 +1,7 @@
 # mattburton.dev
 
-The source for Matt Burton's site, [mattburton.dev](https://mattburton.dev). It is being
-built; nothing is published yet.
+The source for Matt Burton's site, [mattburton.dev](https://mattburton.dev). It changes
+only on a release; the GitHub releases list what each one changed.
 
 - [The roadmap](planning/roadmap.md): principles, phases and decisions.
 - [The design notes](docs/design.md): type, color, layout, and the rules behind them.
