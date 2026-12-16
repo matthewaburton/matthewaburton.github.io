@@ -302,6 +302,9 @@ test("pushed means on origin, asked of origin: not a backup, and a push by addre
   execFileSync("git", ["init", "-q", "--bare", remote], { env: s.env })
   s.git("remote", "add", "origin", remote)
   s.git("push", "-q", remote, "main")
+  // Newer git also updates origin/main when a push names origin's address; older git
+  // doesn't. Remove it, so the case holds on either: pushed, with nothing tracking it.
+  s.git("update-ref", "-d", "refs/remotes/origin/main")
   assert.equal(s.git("branch", "--remotes", "--list", "origin/*"), "")
   assert.match(s.prepare("1.1.0").err, /is on origin, so it stays as it is/)
   s.done()
