@@ -261,7 +261,9 @@ push to a new remote scans the whole history. Never skip the hooks with `--no-ve
     every `var()` names a token, the tables in `docs/design.md` match the tokens file, and a
     rule that changes at a width uses the query `src/styles/tokens-css.ts` writes for it: the
     phone width's (`phoneMedia`, or `widerThanPhoneMedia` for wider), or a row's
-    (`narrowRowContainer`, for a row with no room for its aside).
+    (`narrowRowContainer`, for a row with no room for its aside). The phone width is never
+    less than `phoneWidthAtLeast`, so a screen wider than a phone has room for a row's margin
+    and main column beside a scrollbar.
   - `make contrast:check`: every color pair declared in the tokens file's `contrast` meets
     its minimum in both themes, and the measured tables in `docs/design.md` are right.
   - `make deny:check`: no term from the deny list in any tracked or new file, any path, or

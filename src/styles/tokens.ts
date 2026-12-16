@@ -122,12 +122,12 @@ export const layout = {
   line: { wide: "1px", phone: "0" },
   "main-min": { wide: "480px" },
   "main-pad": { wide: "36px", phone: "0" },
-  "aside-min": { wide: "200px" },
+  "aside-min": { wide: "200px", phone: "100%" },
   hairline: { wide: "1px" },
 } as const satisfies Record<string, Responsive>
 
 /** At or below this width, the layout's phone values apply. */
-export const phoneWidth = "680px"
+export const phoneWidth = "720px"
 
 const total = (...lengths: string[]) =>
   `${lengths.map(length => Number.parseFloat(length)).reduce((sum, length) => sum + length, 0)}px`
@@ -140,6 +140,22 @@ export const twoColumnsWidth = total(layout.margin.wide, layout["main-min"].wide
  * on a screen wider than a phone, puts its aside under the main column (base.css).
  */
 export const threeColumnsWidth = total(twoColumnsWidth, layout["aside-min"].wide)
+
+/** The room a classic scrollbar takes from a window's width, at its widest: Windows' 17px. */
+const scrollbarWidth = "17px"
+
+/**
+ * The least the phone width may be: a row's margin and main column side by side, the page's
+ * padding at both sides, and a classic scrollbar. A screen wider than a phone then always has
+ * room for the two columns, so the main column never drops under the margin. make
+ * tokens:check holds phoneWidth to it.
+ */
+export const phoneWidthAtLeast = total(
+  layout["page-pad"].wide,
+  twoColumnsWidth,
+  layout["page-pad"].wide,
+  scrollbarWidth,
+)
 
 export const control = {
   min: "44px",

@@ -7,7 +7,13 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
-import { layout, threeColumnsWidth, twoColumnsWidth } from "../src/styles/tokens.ts"
+import {
+  layout,
+  phoneWidth,
+  phoneWidthAtLeast,
+  threeColumnsWidth,
+  twoColumnsWidth,
+} from "../src/styles/tokens.ts"
 import { narrowRowContainer, tokensCss, widerThanPhoneMedia } from "../src/styles/tokens-css.ts"
 
 const STYLES = join(import.meta.dirname, "..", "src", "styles")
@@ -19,7 +25,24 @@ test("the widths a row's columns need are the tokens' own, added up", () => {
   assert.equal(px(twoColumnsWidth), px(layout.margin.wide) + px(layout["main-min"].wide))
   assert.equal(px(threeColumnsWidth), px(twoColumnsWidth) + px(layout["aside-min"].wide))
   assert.equal(narrowRowContainer, "row (39.375rem <= width < 51.875rem)")
-  assert.equal(widerThanPhoneMedia, "not all and (max-width: 42.5em)")
+  assert.equal(widerThanPhoneMedia, "not all and (max-width: 45em)")
+})
+
+test("a screen wider than a phone always has room for a row's margin and main column", () => {
+  // Both sides' padding, the two columns, and a classic scrollbar's 17px, Windows'.
+  const pad = px(layout["page-pad"].wide)
+  assert.equal(px(phoneWidthAtLeast), pad + px(twoColumnsWidth) + pad + 17)
+  assert.ok(
+    px(phoneWidth) >= px(phoneWidthAtLeast),
+    `layout-phone is ${phoneWidth}, under the ${phoneWidthAtLeast} two columns need beside a scrollbar`,
+  )
+})
+
+// A phone-width row can be as wide as the main column and an aside side by side, so only
+// these keep the margin above the main column and the aside below it.
+test("at phone width, the margin and the aside each take a line of their own", () => {
+  assert.equal(layout.margin.phone, "100%")
+  assert.equal(layout["aside-min"].phone, "100%")
 })
 
 test("every row is a container, so it measures the width its own columns wrap in", () => {

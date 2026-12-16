@@ -12,6 +12,7 @@ import {
   tokens,
   widerThanPhoneMedia,
 } from "../src/styles/tokens-css.ts"
+import { phoneWidth, phoneWidthAtLeast } from "../src/styles/tokens.ts"
 
 process.chdir(join(import.meta.dirname, ".."))
 
@@ -133,6 +134,14 @@ for (const file of files) {
       )
     }
   }
+}
+
+// 5. The phone width leaves a screen wider than a phone room for a row's margin and main
+// column side by side, beside the page's padding and a classic scrollbar.
+if (Number.parseFloat(phoneWidth) < Number.parseFloat(phoneWidthAtLeast)) {
+  problems.push(
+    `${TOKENS_FILE}: phoneWidth is ${phoneWidth}, under the ${phoneWidthAtLeast} a row's margin and main column need beside the page's padding and a scrollbar`,
+  )
 }
 
 if (problems.length > 0) {

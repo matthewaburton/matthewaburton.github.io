@@ -175,6 +175,9 @@ exempt. When a pair fails, change the color, never the minimum.
 - At phone width the margin moves above the main column, the margin line goes, and asides
   follow the content. A label then sits just above what it labels, and an aside just below
   the text it follows: the space that levels the columns side by side goes.
+- `layout-phone` is never less than `layout-two` with `layout-page-pad` at both sides and
+  room for a classic scrollbar (17px), so a screen wider than a phone always has room for a
+  row's margin and main column side by side.
 - A row with room for its margin and main column side by side (`layout-two`) but not its
   aside (`layout-three`), on a screen wider than a phone, puts the aside under the text it
   follows. Its text lines up with the main column's at both edges, the margin line runs on
@@ -213,9 +216,9 @@ the reader's own.
 | `layout-line`         | `1px`    | `0`    | The ruled margin line                              |
 | `layout-main-min`     | `480px`  |        | The main column's starting width                   |
 | `layout-main-pad`     | `36px`   | `0`    | Space on either side of the main column's text     |
-| `layout-aside-min`    | `200px`  |        | The aside's narrowest width                        |
+| `layout-aside-min`    | `200px`  | `100%` | The aside's narrowest width                        |
 | `layout-hairline`     | `1px`    |        | Hairlines between rows, and borders                |
-| `layout-phone`        | `680px`  |        | At or below this width, the phone values apply     |
+| `layout-phone`        | `720px`  |        | At or below this width, the phone values apply     |
 | `layout-two`          | `630px`  |        | Width for a row's margin and main, side by side    |
 | `layout-three`        | `830px`  |        | Width for a row's three columns, side by side      |
 

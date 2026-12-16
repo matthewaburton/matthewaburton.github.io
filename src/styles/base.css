@@ -148,7 +148,7 @@ code,
    the text it follows. :root lifts the rule over a row's own padding, which a component
    sets through its scoping attribute. The width is layout-phone's, as tokens-css.ts writes
    it; make tokens:check holds the two together. */
-@media (max-width: 42.5em) {
+@media (max-width: 45em) {
   :root .row > .col-margin:not(:empty) + .col-main,
   :root .row > .col-main + .col-aside:not(:empty) {
     padding-top: 0;
@@ -164,7 +164,7 @@ code,
    stretch is transparent, keeping its width so the text stays level, as the main column's
    does. The widths are layout-phone's, layout-two's and layout-three's, as tokens-css.ts
    writes them; make tokens:check holds them together. */
-@media not all and (max-width: 42.5em) {
+@media not all and (max-width: 45em) {
   @container row (39.375rem <= width < 51.875rem) {
     :root .row > .col-aside:not(:empty) {
       flex-basis: calc(100% - var(--layout-margin));
