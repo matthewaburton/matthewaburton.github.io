@@ -10,16 +10,14 @@ import {
   entrySchema,
   fillCrossRefs,
   hrefOf,
-  missingAddresses,
-  record,
   sections,
-  unrecorded,
   type Entry,
-  type Published,
   type Written,
 } from "../src/lib/entries.ts"
+import type { Published } from "../src/lib/record.ts"
 
-const nothing: Published = { entries: [], addresses: [] }
+const nothing: Published = { releases: [], entries: [], addresses: [] }
+const RELEASE = [{ version: "1.0.0", at: "2026-01-15T12:00:00Z" }]
 
 function entry(id: string, number: number, extra: Partial<Entry> = {}): Entry {
   return {
@@ -193,68 +191,37 @@ test("published numbers run from 1 without a gap, except where drafts are allowe
 })
 
 test("a published entry can't be deleted", () => {
-  const published: Published = { entries: [{ number: 1, id: "one" }], addresses: [] }
+  const published: Published = {
+    releases: RELEASE,
+    entries: [{ number: 1, id: "one", published: "1.0.0" }],
+    addresses: [],
+  }
   assert.deepEqual(checkEntries([], published), [
     "entry 1 (one) was published and is gone; withdraw an entry instead of deleting it",
   ])
 })
 
 test("a published number can't be reused", () => {
-  const published: Published = { entries: [{ number: 1, id: "one" }], addresses: [] }
+  const published: Published = {
+    releases: RELEASE,
+    entries: [{ number: 1, id: "one", published: "1.0.0" }],
+    addresses: [],
+  }
   assert.deepEqual(checkEntries([entry("another", 1)], published), [
     "entry 1 was published as one, and another now has its number; numbers are never reused",
   ])
 })
 
-test("a published address must keep resolving", () => {
-  const published: Published = { entries: [], addresses: ["/", "/notes/a/", "/notes/b/"] }
-  const built = new Set(["/", "/notes/a/"])
-  assert.deepEqual(
-    missingAddresses(published, a => built.has(a)),
-    ["/notes/b/ was published and no longer resolves; add a forward"],
-  )
-})
-
-test("an address starts and ends with a slash", () => {
-  const published: Published = { entries: [], addresses: ["/notes/a", "notes/a/"] }
-  assert.deepEqual(
-    missingAddresses(published, () => true),
-    [
-      "/notes/a is not an address: it must start and end with /",
-      "notes/a/ is not an address: it must start and end with /",
-    ],
-  )
-})
-
-test("the record lacks whatever the build added", () => {
-  const published: Published = { entries: [{ number: 1, id: "one" }], addresses: ["/"] }
-  const built: Published = {
-    entries: [
-      { number: 1, id: "one" },
-      { number: 2, id: "two" },
-    ],
-    addresses: ["/", "/notes/two/"],
-  }
-  assert.deepEqual(unrecorded(published, built), [
-    "entry 2 (two) isn't recorded",
-    "address /notes/two/ isn't recorded",
-  ])
-  assert.deepEqual(unrecorded(record(published, built), built), [])
-})
-
-test("recording adds, sorts and never removes", () => {
+test("an entry the record holds as withdrawn stays withdrawn", () => {
   const published: Published = {
-    entries: [{ number: 3, id: "three" }],
-    addresses: ["/notes/old/", "/"],
+    releases: [...RELEASE, { version: "1.1.0", at: "2026-02-15T12:00:00Z" }],
+    entries: [{ number: 1, id: "one", published: "1.0.0", withdrawn: "1.1.0" }],
+    addresses: [],
   }
-  const built: Published = { entries: [{ number: 1, id: "one" }], addresses: ["/about/"] }
-  assert.deepEqual(record(published, built), {
-    entries: [
-      { number: 1, id: "one" },
-      { number: 3, id: "three" },
-    ],
-    addresses: ["/", "/about/", "/notes/old/"],
-  })
+  assert.deepEqual(checkEntries([entry("one", 1)], published), [
+    "one was withdrawn in 1.1.0, and a withdrawn entry stays withdrawn; keep its withdrawn sentence",
+  ])
+  assert.deepEqual(checkEntries([entry("one", 1, { withdrawn: "Why." })], published), [])
 })
 
 test("an entry's file name is its address: lowercase words joined by hyphens", () => {

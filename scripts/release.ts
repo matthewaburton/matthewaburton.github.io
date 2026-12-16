@@ -3,9 +3,12 @@
 // notes as its message, Markdown headings and all. It never pushes.
 //
 // It refuses when the tree has uncommitted changes or untracked files, the branch isn't
-// main, VERSION doesn't match, the tag exists, or the notes are empty or fail the
-// deny-list or banned-phrase checks. Then it runs make check, and from v1.0.0 it refuses
-// while the build has an address or entry number the record lacks.
+// main, HEAD isn't the release commit make release:prepare makes ("Release x.y.z"),
+// VERSION doesn't match, the tag exists, or the notes are empty or fail the deny-list or
+// banned-phrase checks. Then it runs make check, and refuses unless the record
+// (src/data/published.json) holds the release, as make release:prepare stamps it, and
+// everything the build has. Only before v1.0.0, while the record holds no release, is the
+// record left unchecked.
 //
 //   node scripts/release.ts <x.y.z> <notes>         make release
 //   node scripts/release.ts --verify <tag> <notes>  the release workflow, after make check:
@@ -15,8 +18,14 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
+import { parseRecord, unrecorded, type Built } from "../src/lib/record.ts"
+import { readBuilt } from "./lib/built.ts"
+import { repoRoot } from "./lib/entry-files.ts"
 
-const ROOT = join(import.meta.dirname, "..")
+/** The checkout released: the one this runs in. */
+const ROOT = repoRoot()
+/** The checks this calls, beside it. */
+const SCRIPTS = import.meta.dirname
 const USAGE = "usage: make release VERSION=x.y.z NOTES=notes.md"
 
 function git(...args: string[]): { ok: boolean; out: string } {
@@ -52,21 +61,48 @@ function checkNotes(notes: string): string[] {
   const shown = relative(ROOT, notes).startsWith("..") ? notes : relative(ROOT, notes)
   if (readFileSync(notes, "utf8").trim() === "") return [`the notes in ${shown} are empty`]
   return [
-    ...(run("node", "scripts/check-deny.ts", "--file", shown)
+    ...(run("node", join(SCRIPTS, "check-deny.ts"), "--file", shown)
       ? []
       : ["the notes hold a term from the deny list"]),
-    ...(run("node", "scripts/check-banned.ts", "--file", shown)
+    ...(run("node", join(SCRIPTS, "check-banned.ts"), "--file", shown)
       ? []
       : ["the notes hold a banned phrase"]),
   ]
 }
 
-/** From v1.0.0, the build may hold no address or entry number the record lacks. */
-function recordIncomplete(version: string): string[] {
-  if (Number(version.split(".")[0]) < 1) return []
-  return run("node", "scripts/record-addresses.ts", "--check")
+/** HEAD is the release commit make release:prepare makes, so the tag names what it checked. */
+function releaseCommit(version: string): string[] {
+  const subject = git("log", "-1", "--format=%s").out
+  return subject === `Release ${version}`
     ? []
-    : ["the address record is incomplete; run make addresses:record and commit it"]
+    : [
+        `HEAD isn't the release commit of ${version} ("${subject}"); make it, or make it HEAD again, with make release:prepare VERSION=${version}`,
+      ]
+}
+
+/**
+ * The record holds the release, as make release:prepare stamps it, and every entry and
+ * address the build has. Before v1.0.0 the record holds no release, and isn't checked.
+ */
+function recordIncomplete(version: string): string[] {
+  const { record, problems } = parseRecord(
+    JSON.parse(readFileSync(join(ROOT, "src", "data", "published.json"), "utf8")),
+  )
+  if (!record || problems.length > 0) return ["the record breaks its rules:", ...problems]
+  if (Number(version.split(".")[0]) < 1 && record.releases.length === 0) return []
+  let built: Built
+  try {
+    built = readBuilt(ROOT)
+  } catch (error) {
+    return [(error as Error).message]
+  }
+  const prepare = `make release:prepare VERSION=${version}`
+  return [
+    ...(record.releases.some(release => release.version === version)
+      ? []
+      : [`the record doesn't hold release ${version}; prepare it with ${prepare}`]),
+    ...unrecorded(record, built).map(line => `${line}; prepare the release with ${prepare}`),
+  ]
 }
 
 function tag(version: string, notesArg: string) {
@@ -85,7 +121,10 @@ function tag(version: string, notesArg: string) {
       : [`releases are tagged on main, not ${branch.out || "a detached HEAD"}`]),
     ...(current === version
       ? []
-      : [`VERSION is ${current}, not ${version}; set it and commit first`]),
+      : [
+          `VERSION is ${current}, not ${version}; prepare the release with make release:prepare VERSION=${version}`,
+        ]),
+    ...releaseCommit(version),
     ...(git("rev-parse", "--quiet", "--verify", `refs/tags/${name}`).ok
       ? [`${name} already exists`]
       : []),
@@ -114,8 +153,10 @@ function verify(name: string, out: string) {
   if (name === "" || out === "") refuse(["usage: release.ts --verify <tag> <notes>"])
   const outcome = "nothing was released"
   const current = readFileSync(join(ROOT, "VERSION"), "utf8").trim()
-  const problems =
-    name === `v${current}` ? [] : [`the tag ${name} doesn't match VERSION ${current}`]
+  const problems = [
+    ...(name === `v${current}` ? [] : [`the tag ${name} doesn't match VERSION ${current}`]),
+    ...releaseCommit(current),
+  ]
   if (git("cat-file", "-t", `refs/tags/${name}`).out !== "tag") {
     refuse(
       [...problems, `${name} isn't an annotated tag; its message is the release notes`],

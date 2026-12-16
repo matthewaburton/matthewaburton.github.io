@@ -29,7 +29,7 @@ RESUME ?=
         entry\:new entry\:publish entry\:renumber drafts\:sync \
         check typecheck lint fmt fmt\:check test tokens\:check contrast\:check \
         deny\:check banned\:check addresses\:check links\:check workflows\:check \
-        addresses\:record release \
+        release\:prepare release \
         versions clean
 
 #------------------------------------------------------------------------------
@@ -206,9 +206,8 @@ workflows\:check: ## Lint the GitHub workflows with actionlint (needs Docker, so
 # Release
 #------------------------------------------------------------------------------
 
-addresses\:record: build ## Add every page address and entry number in the built site to src/data/published.json (from v1.0.0)
-	@node scripts/record-addresses.ts
-	@npx prettier --write --log-level warn src/data/published.json
+release\:prepare: ## Prepare a release on main: set VERSION, stamp the record, check, commit: make release:prepare VERSION=x.y.z
+	@node scripts/release-prepare.ts "$(VERSION)"
 
 release: ## Tag a release, never pushing: make release VERSION=x.y.z NOTES=notes.md (checks everything first)
 	@DENYLIST="$(DENYLIST)" node scripts/release.ts "$(VERSION)" "$(NOTES)"

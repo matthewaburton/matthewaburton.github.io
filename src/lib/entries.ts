@@ -8,6 +8,7 @@
 
 import { z } from "astro/zod"
 import { citation } from "./experience.ts"
+import type { Published } from "./record.ts"
 import { typogramCount } from "./typograms.ts"
 
 export const CONFIDENCE = ["settled", "holding", "open"] as const
@@ -86,14 +87,6 @@ export const refText = (entry: Entry): string => `${entry.title} (${entry.number
 export const inOrder = <T extends { number: number }>(entries: T[]): T[] =>
   [...entries].sort((a, b) => a.number - b.number)
 
-/** What has been published: src/data/published.json. Nothing in it is ever removed. */
-export interface Published {
-  /** Every entry ever published, by number and file id. */
-  entries: { number: number; id: string }[]
-  /** Every address ever published. Each must keep resolving, to a page or a forward. */
-  addresses: string[]
-}
-
 /**
  * The rules that span the collection. Returns one line per problem. Only where `drafts` is
  * allowed (the drafts branch, outside CI) may an entry be a draft, or the numbers have a
@@ -160,6 +153,10 @@ export function checkEntries(
     } else if (current.id !== record.id) {
       problems.push(
         `entry ${record.number} was published as ${record.id}, and ${current.id} now has its number; numbers are never reused`,
+      )
+    } else if (record.withdrawn && !current.withdrawn) {
+      problems.push(
+        `${current.id} was withdrawn in ${record.withdrawn}, and a withdrawn entry stays withdrawn; keep its withdrawn sentence`,
       )
     }
   }
@@ -314,45 +311,4 @@ export function sections(html: string): Section[] {
   }
   close(html.length)
   return out
-}
-
-/** What the build has that the record lacks: one line per entry number or address. */
-export function unrecorded(published: Published, built: Published): string[] {
-  const numbers = new Set(published.entries.map(e => e.number))
-  const addresses = new Set(published.addresses)
-  return [
-    ...built.entries
-      .filter(e => !numbers.has(e.number))
-      .map(e => `entry ${e.number} (${e.id}) isn't recorded`),
-    ...built.addresses.filter(a => !addresses.has(a)).map(a => `address ${a} isn't recorded`),
-  ]
-}
-
-/**
- * The record with everything the build has added. Nothing already recorded is removed or
- * changed; entries are sorted by number and addresses alphabetically.
- */
-export function record(published: Published, built: Published): Published {
-  const numbers = new Set(published.entries.map(e => e.number))
-  return {
-    entries: [...published.entries, ...built.entries.filter(e => !numbers.has(e.number))]
-      .map(({ number, id }) => ({ number, id }))
-      .sort((a, b) => a.number - b.number),
-    addresses: [...new Set([...published.addresses, ...built.addresses])].sort(),
-  }
-}
-
-/**
- * Published addresses that no longer resolve. `exists` says whether the built site has a
- * page (or a forward) at an address. Addresses start and end with a slash.
- */
-export function missingAddresses(
-  published: Published,
-  exists: (address: string) => boolean,
-): string[] {
-  return published.addresses.flatMap(address => {
-    if (!/^\/(?:.+\/)?$/.test(address))
-      return [`${address} is not an address: it must start and end with /`]
-    return exists(address) ? [] : [`${address} was published and no longer resolves; add a forward`]
-  })
 }

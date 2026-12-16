@@ -63,6 +63,20 @@ test("every note and project has a page at its readable address; a lab entry has
   assert.ok(!exists("/notes/a-lab-entry/") && !exists("/projects/a-lab-entry/"))
 })
 
+// make release:prepare and make release read this list (scripts/lib/built.ts).
+test("the build lists every entry it loaded, field by field, for the release commands", () => {
+  const list: unknown = JSON.parse(
+    readFileSync(join(ROOT, "build", "fixtures", "entries.json"), "utf8"),
+  )
+  assert.deepEqual(list, [
+    { number: 1, id: "a-project", kind: "project", withdrawn: false },
+    { number: 2, id: "a-note", kind: "note", confidence: "settled", withdrawn: false },
+    { number: 3, id: "a-lab-entry", kind: "lab", confidence: "open", withdrawn: false },
+    { number: 4, id: "a-withdrawn-note", kind: "note", confidence: "holding", withdrawn: true },
+    { number: 5, id: "a-note-under-test", kind: "note", confidence: "holding", withdrawn: false },
+  ])
+})
+
 test("a note shows its confidence and its reason; a project its repository, and no confidence", () => {
   has(
     page("/notes/a-note/"),

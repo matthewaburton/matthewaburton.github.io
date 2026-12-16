@@ -298,6 +298,20 @@ test("drafts:sync stops on an entry changed on drafts after it was published", (
   assert.match(s.git("status", "--porcelain"), /^AA .*three\.md$/m)
 })
 
+test("drafts:sync waits while main ends at a release commit with no tag", () => {
+  const s = withDrafts()
+  s.git("switch", "-q", "main")
+  s.git("commit", "-q", "--allow-empty", "-m", "Release 1.1.0")
+  s.git("switch", "-q", "drafts")
+  refused(
+    s.run("drafts-sync.ts"),
+    /main ends at Release 1\.1\.0, which isn't tagged yet and may still be replaced; tag it on main with make release VERSION=1\.1\.0 NOTES=notes\.md, then run make drafts:sync again/,
+  )
+  s.git("tag", "-a", "v1.1.0", "-m", "1.1.0", "main")
+  const result = s.run("drafts-sync.ts")
+  assert.ok(result.ok, result.err)
+})
+
 test("drafts:sync runs on drafts only, with nothing uncommitted", () => {
   const s = withDrafts()
   refused(s.run("drafts-sync.ts"), /this checkout is on main/)

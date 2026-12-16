@@ -134,7 +134,9 @@ that changes only the tooling is pushed without one.
   - `revisions` and `withdrawn` appear once there is one.
   - An entry the record doesn't hold has none of these, and shows no dates.
   - The build checks the record: every version it names is a release, and releases rise in
-    both version and time. As now, nothing recorded is ever removed.
+    both version and time. A revision or a change of word comes after publication and
+    before any withdrawal, and a withdrawal after publication. No number, id or address is
+    recorded twice. As now, nothing recorded is ever removed.
   - The build also refuses `revised` on an entry the record doesn't hold or on a withdrawn
     one, and an entry the record holds as withdrawn whose file no longer is.
   - The fixture site's record moves to the new shape in this step, so the tests pass
@@ -150,30 +152,45 @@ that changes only the tooling is pushed without one.
 - **`revised`.** A note may carry `revised`, one sentence saying what changed. Only the
   release moves it into the record. AGENTS.md says what counts as a revision, and what is
   a correction, which records nothing.
-- **`make release:prepare VERSION=x.y.z`,** on `main`, with a clean tree unless it is
-  rerunning a failed run (below). In order, it:
-  1. Refuses a version that isn't above the last tagged release. It also refuses a patch
-     version when the release would record anything but itself.
+- **`make release:prepare VERSION=x.y.z`,** on `main`, with a clean tree. In order, it:
+  1. Refuses a version that isn't the next patch, minor or major release after the last
+     (x.y.z+1, x.y+1.0 or x+1.0.0). The last release is the last tag, or a later release
+     commit already on origin without one. It also refuses a patch version when the
+     release would record anything but itself.
   2. Sets `VERSION`, builds the site, and stamps the record with the moment it runs, in UTC:
      - the release itself;
      - new entries and addresses;
      - each `revised` sentence, which it then removes from its file;
      - each changed confidence word;
      - each new withdrawal.
-  3. Runs `make check`, and commits `Release x.y.z`. If a check fails, it stops without
-     committing, and leaves its changes for a rerun.
+  3. Runs `make check`, and commits `Release x.y.z`. If anything fails, or it is stopped,
+     it puts back every file it changed: `VERSION`, the record and the notes it touched.
+     Nothing is left for a rerun.
   4. Lists, last, each published note whose text changed since the previous release's tag
-     without a `revised` sentence. The list is for a judgment, so it never refuses.
-- **Running it again.** A version the record holds but no tag has is a rerun: of an
-  unpushed release commit at `HEAD`, which it replaces, or of a run whose check failed.
-  - It starts from the record at the last tagged release, and carries over the revisions
-    the earlier run recorded, since it removed their sentences. A new `revised` sentence
-    replaces one.
+     without a `revised` sentence. The list is for a judgment, so it never refuses. A note
+     whose only change is its withdrawal isn't listed, and neither is a project.
+     Before writing anything, it also checks that each `revised` it removes leaves the
+     note's front matter reading as before, without it.
+- **Running it again.** The only rerun replaces the unpushed `Release x.y.z` commit at
+  `HEAD`.
+  - It starts from the record as committed before the release, at the commit before the
+    release commit, not the last tag's: v1.2.1's record is in the older shape. It carries
+    over the revisions the earlier run recorded, since it removed their sentences. A new
+    `revised` sentence, amended into the release commit, replaces one.
   - Everything else is stamped afresh, with a new time.
-  - A fix found after the release commit goes before it: drop the release commit, which
-    brings the `revised` sentences back, commit the fix, and run it again.
+  - A fix found after the release commit goes before it: the refusal gives the command
+    that drops the release commit and keeps what follows it, which brings the `revised`
+    sentences back.
+  - Whether the release commit was pushed is asked of origin itself, as the pre-push hook
+    asks. A pushed one is never dropped: tag it as it is with `make release`, or fix it
+    forward with the next release.
+  - Every refusal's advice works when followed as written, and the tests follow each.
+  - A release the record holds that no tag has, and that isn't on origin, is tagged or
+    dropped before the next is prepared. A tag origin has and the clone lacks is fetched
+    first. The stamped record must hold everything the last tag's record held.
 - **`make release`, and the release workflow's `--verify`,** read the build and the
   record at the tagged commit, never git history. They refuse:
+  - a `HEAD` whose subject isn't `Release x.y.z`, the commit `release:prepare` made;
   - anything the build has that the record lacks, as now;
   - an entry that still carries `revised`;
   - an entry whose confidence word or withdrawal differs from the record's latest;
@@ -198,7 +215,11 @@ that changes only the tooling is pushed without one.
     - an unmarked change;
     - a refused patch;
     - a rerun that replaces its commit without losing or duplicating anything;
-    - a rerun after a failed check.
+    - a failed check, a failed build, a write that fails and an interruption, each
+      putting back every file;
+    - each refusal's advice, followed.
+  - One test prepares a release with the real build and `make check`, in a copy of the
+    checkout, so the checks that read the record run on a stamped one.
   - `make release` and `--verify` each refuse every case in their list, and `--verify`
     gives the same results from a shallow clone of the tag.
 

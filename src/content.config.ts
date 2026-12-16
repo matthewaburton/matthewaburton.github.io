@@ -6,8 +6,11 @@
 // every citation must match it (the drift check). The loaders run on every build, sync and
 // type check, so either failure stops them.
 //
-// Every build also writes the entries it loaded, by number and id, to build/entries.json,
-// for make addresses:record (scripts/record-addresses.ts).
+// The loader also checks the record of what has been published (src/lib/record.ts), and
+// every build writes the entries it loaded to build/entries.json: each one's number, id,
+// kind, confidence word and whether it is withdrawn, for make release:prepare and make
+// release (scripts/release-prepare.ts and scripts/release.ts), which compare them with the
+// record.
 //
 // Drafts, and gaps in the numbers, build only on the drafts branch and never in CI
 // (src/lib/drafts.ts).
@@ -28,12 +31,12 @@ import {
   entrySchema,
   type Entry,
   type EntryData,
-  type Published,
   type Written,
 } from "./lib/entries.ts"
 import { draftsAllowed } from "./lib/drafts.ts"
 import { checkCitations, loadExperience, type Citing } from "./lib/experience.ts"
 import { nowSchema, openingSchema } from "./lib/home.ts"
+import { parseRecord, type BuiltEntry, type Published } from "./lib/record.ts"
 
 const FIXTURES = process.env.SITE_FIXTURES === "1"
 const BASE = FIXTURES ? "./tests/fixtures/entries" : "./src/content/entries"
@@ -49,8 +52,24 @@ const hasEntries = () =>
 function writeList(root: URL, entries: Entry[]) {
   const dir = new URL(LIST, root)
   mkdirSync(dir, { recursive: true })
-  const list = entries.map(({ number, id }) => ({ number, id })).sort((a, b) => a.number - b.number)
+  const list: BuiltEntry[] = entries
+    .map(entry => ({
+      number: entry.number,
+      id: entry.id,
+      kind: entry.kind,
+      ...("confidence" in entry && { confidence: entry.confidence }),
+      withdrawn: entry.withdrawn !== undefined,
+    }))
+    .sort((a, b) => a.number - b.number)
   writeFileSync(new URL("entries.json", dir), `${JSON.stringify(list, null, 2)}\n`)
+}
+
+/** The record, held to its rules (src/lib/record.ts). */
+function readRecord(root: URL): Published {
+  const { record, problems } = parseRecord(JSON.parse(readFileSync(new URL(RECORD, root), "utf8")))
+  if (!record || problems.length > 0)
+    return fail(`The record (${RECORD}) breaks its rules`, problems)
+  return record
 }
 
 const fail = (heading: string, problems: string[]): never => {
@@ -67,9 +86,14 @@ const entries = defineCollection({
   loader: {
     name: "entries",
     async load(context) {
-      // Before the first entry is written there is nothing to load.
+      // The record is checked even before the first entry is written, when there is
+      // nothing to load: an entry it holds can't be gone.
+      const published = readRecord(context.config.root)
+      const drafts = draftsAllowed(fileURLToPath(context.config.root))
       if (!hasEntries()) {
         context.store.clear()
+        const gone = checkEntries([], published, { drafts })
+        if (gone.length > 0) fail("The entries break the rules", gone)
         writeList(context.config.root, [])
         return
       }
@@ -80,10 +104,6 @@ const entries = defineCollection({
         body: stored.body ?? "",
         html: stored.rendered?.html ?? "",
       }))
-      const published = JSON.parse(
-        readFileSync(new URL(RECORD, context.config.root), "utf8"),
-      ) as Published
-      const drafts = draftsAllowed(fileURLToPath(context.config.root))
       const problems = [...checkEntries(all, published, { drafts }), ...checkText(all)]
       if (problems.length > 0) fail("The entries break the rules", problems)
       checkDrift(all.map(e => ({ copy: `entry ${e.number} (${e.id})`, cites: e.cites })))

@@ -30,10 +30,12 @@ src/pages/            one file per page; notes/ and projects/ hold the entry pag
 src/content/          the copy, loaded by content.config.ts: entries/ holds the numbered
                       entries, one Markdown file each; home.md the home page's opening;
                       now.md current work, once it is written
-src/data/             published.json: every entry number and address ever published;
-                      experience.json: the résumé export, as make experience:import copies it
+src/data/             published.json: the record of every release, and every entry and
+                      address published; experience.json: the résumé export, as make
+                      experience:import copies it
 src/layouts/          page layouts: Base, Entry (a note's or project's page), Forward
-src/lib/              shared code: entries.ts, experience.ts and home.ts hold the rules,
+src/lib/              shared code: entries.ts, experience.ts, home.ts and record.ts hold
+                      the rules,
                       collection.ts reads the entries, the opening and current work for
                       pages, typography.ts sets the punctuation outside the Markdown,
                       typograms.ts draws the entries' diagrams, code-wrap.ts marks code lines
@@ -175,11 +177,16 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 - Never delete an entry: set `withdrawn` to one sentence saying why, and it keeps its number
   and its address, whose page then gives only that sentence. Nothing may connect to a
   withdrawn entry.
-- `src/data/published.json` records every entry number and address ever published. Nothing
-  is removed from it; the build fails if a recorded number moves to another entry or a
-  recorded address stops resolving. From v1.0.0, `make addresses:record` adds everything
-  the build has that the record lacks; run it before each release commit. Before v1.0.0
-  nothing deploys, so it refuses to record.
+- `src/data/published.json` is the record of what has been published (`src/lib/record.ts`):
+  every release from v1.0.0, at the moment it was prepared, in UTC; every entry, with the
+  release that published it, the confidence word it was published with and each change
+  after, each revision of a note, and the release that withdrew it; and every address. A
+  time is held once, on its release; everything else names a release by its version.
+- Only `make release:prepare` writes the record, and nothing is ever removed from it. The
+  build checks it on every run: releases rise in version and in time; a revision or a
+  change of word comes after publication and before any withdrawal; nothing is recorded
+  twice. It also fails if a recorded number moves to another entry, a recorded address
+  stops resolving, or a withdrawn entry is no longer withdrawn.
 - Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
   Changing one is a minor release, and the notes say why.
 
@@ -224,7 +231,8 @@ The commands carry a draft from its start to `main`:
 - `make drafts:sync`, on `drafts`, after each release: merges `main` into it. A newly
   published entry takes `main`'s version, but only when the draft is unchanged since it was
   published; otherwise, as on any other conflict, the merge stops for a person to resolve.
-  A merge never rewrites `drafts`, so its backup is never force-pushed. Matt then pushes
+  A merge never rewrites `drafts`, so its backup is never force-pushed. While `main` ends
+  at a release commit with no tag, which may still be replaced, it waits. Matt then pushes
   `drafts` to the backup.
 
 ## The home page
@@ -304,7 +312,9 @@ history. Never skip the hooks with `--no-verify`.
   - `make test`: the unit tests, which hold the fixtures for the entry and address rules,
     the résumé export's rules and the import. They also build the fixture site, every kind
     of entry from `tests/fixtures/entries/`, and check its pages, cross-references, index,
-    short addresses, home page and navigation.
+    short addresses, home page and navigation. The release commands run in scratch
+    repositories with a stub build, and once with the real build and `make check`, in a
+    copy of the checkout, where a release publishes a new note.
   - `make tokens:check`: colors come only from `src/styles/tokens.ts`, every token is used,
     every `var()` names a token, the tables in `docs/design.md` match the tokens file, and a
     rule that changes at a width uses the query `src/styles/tokens-css.ts` writes for it: the
@@ -363,29 +373,48 @@ history. Never skip the hooks with `--no-verify`.
 One version covers the site.
 
 - **Major:** an address changes, so a saved link breaks.
-- **Minor:** a new page, note or section, or a changed confidence word.
-- **Patch:** fixes that change no address and add nothing.
+- **Minor:** a new page, note or section, a changed confidence word, or a withdrawal.
+- **Patch:** fixes that change no address, add nothing, and record nothing but the release
+  itself.
 
 To release:
 
-1. Set `VERSION`. From v1.0.0, run `make addresses:record`. Run `make check`, and commit
-   (`Release 1.2.0`).
+1. Run `make release:prepare VERSION=1.3.0` on `main`, with nothing uncommitted. The
+   version is the next patch, minor or major release after the last (after 1.2.1: 1.2.2,
+   1.3.0 or 2.0.0), and a patch version is refused when the release would record anything
+   but itself. It sets `VERSION`, builds the site, and stamps the record with the moment it
+   runs, in UTC: the release, each new entry and address, each changed confidence word and
+   each new withdrawal. Then it runs `make check` and commits `Release 1.3.0`. If anything
+   fails, or it is stopped, it puts back every file it changed, and the refusal says what
+   to do next.
 2. Write the release notes for readers in `notes.md`, which git ignores: what's new, what
    changed, and any confidence changes with their reasons.
-3. Run `make release VERSION=1.2.0 NOTES=notes.md`. It refuses an uncommitted change or
+3. Run `make release VERSION=1.3.0 NOTES=notes.md`. It refuses an uncommitted change or
    untracked file, a branch other than main, a `VERSION` that doesn't match, a tag that
-   exists, and notes that are empty or hold a deny-list term or banned phrase. Then it runs
-   `make check`, and from v1.0.0 refuses while the address record is incomplete. Only then
-   does it create the annotated tag on `HEAD`, with the notes as its message, Markdown
-   headings kept. It never pushes.
-4. Matt pushes the commit and the tag: `git push origin main v1.2.0`. The `pre-push` hook
+   exists, a `HEAD` that isn't the release commit, and notes that are empty or hold a
+   deny-list term or banned phrase. Then it runs `make check`, and refuses unless the record
+   holds the release and everything the build has. Only then does it create the annotated
+   tag on `HEAD`, with the notes as its message, Markdown headings kept. It never pushes.
+4. Matt pushes the commit and the tag: `git push origin main v1.3.0`. The `pre-push` hook
    checks every tag message, commit message and changed file before anything is sent.
 
-The release workflow runs `make check` again, then refuses a tag that isn't annotated or
-doesn't match `VERSION`, notes that fail the checks, and from v1.0.0 an incomplete address
-record (`node scripts/release.ts --verify`). It creates the GitHub release with the tag's
-notes, deploys to Pages, and asks the GitHub profile to redraw from the release. The site
-changes only on a release.
+The last release is the last tag, or a later release commit already on origin without
+one. A release prepared and not tagged is tagged, or dropped, before the next is prepared.
+
+To redo a release before it is pushed, run `make release:prepare` again with the same
+version while its release commit is `HEAD`. It replaces the commit, starting from the record
+at the commit before it, and stamps the release afresh, with a new time. A fix found after
+the release commit goes before it; the command says how to drop the commit and keep what
+follows. Whether the commit was pushed is asked of origin itself. Once it is on origin, it
+is never replaced: tag it as it is with `make release`, or fix it forward with the next
+release.
+
+The release workflow runs `make check` again, then refuses a tag that isn't annotated,
+doesn't match `VERSION` or isn't on the release commit, notes that fail the checks, and a
+record that doesn't hold the release and everything the build has
+(`node scripts/release.ts --verify`). It reads only the tagged commit, never git history. It
+creates the GitHub release with the tag's notes, deploys to Pages, and asks the GitHub
+profile to redraw from the release. The site changes only on a release.
 
 - Both workflows read the deny list from the `DENY_TERMS` repository secret, and fail
   without it.

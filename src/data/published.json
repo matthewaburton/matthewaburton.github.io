@@ -1,60 +1,120 @@
 {
+  "releases": [
+    {
+      "version": "1.0.0",
+      "at": "2026-11-29T15:52:13Z"
+    },
+    {
+      "version": "1.1.0",
+      "at": "2026-12-15T00:08:09Z"
+    },
+    {
+      "version": "1.1.1",
+      "at": "2026-12-15T01:18:47Z"
+    },
+    {
+      "version": "1.2.0",
+      "at": "2026-12-16T00:37:39Z"
+    },
+    {
+      "version": "1.2.1",
+      "at": "2026-12-16T04:01:47Z"
+    }
+  ],
   "entries": [
     {
       "number": 1,
-      "id": "xmind-mcp"
+      "id": "xmind-mcp",
+      "published": "1.0.0"
     },
     {
       "number": 2,
-      "id": "sheets-mcp"
+      "id": "sheets-mcp",
+      "published": "1.0.0"
     },
     {
       "number": 3,
-      "id": "agent-skills"
+      "id": "agent-skills",
+      "published": "1.0.0"
     },
     {
       "number": 4,
-      "id": "golem"
+      "id": "golem",
+      "published": "1.0.0"
     },
     {
       "number": 5,
-      "id": "trello-mcp"
+      "id": "trello-mcp",
+      "published": "1.0.0"
     },
     {
       "number": 6,
-      "id": "typograms"
+      "id": "typograms",
+      "published": "1.0.0"
     },
     {
       "number": 7,
-      "id": "predictioneers-game-skill"
+      "id": "predictioneers-game-skill",
+      "published": "1.0.0"
     },
     {
       "number": 8,
-      "id": "logging"
+      "id": "logging",
+      "published": "1.0.0"
     },
     {
       "number": 9,
-      "id": "kerando"
+      "id": "kerando",
+      "published": "1.0.0",
+      "confidence": [
+        {
+          "version": "1.0.0",
+          "word": "open"
+        }
+      ]
     },
     {
       "number": 10,
-      "id": "mundology"
+      "id": "mundology",
+      "published": "1.0.0",
+      "confidence": [
+        {
+          "version": "1.0.0",
+          "word": "open"
+        }
+      ]
     },
     {
       "number": 11,
-      "id": "critical-rhino"
+      "id": "critical-rhino",
+      "published": "1.0.0"
     },
     {
       "number": 12,
-      "id": "why-this-site-is-numbered"
+      "id": "why-this-site-is-numbered",
+      "published": "1.0.0",
+      "confidence": [
+        {
+          "version": "1.0.0",
+          "word": "settled"
+        }
+      ]
     },
     {
       "number": 13,
-      "id": "pinax"
+      "id": "pinax",
+      "published": "1.1.0"
     },
     {
       "number": 14,
-      "id": "proxenos"
+      "id": "proxenos",
+      "published": "1.1.0",
+      "confidence": [
+        {
+          "version": "1.1.0",
+          "word": "holding"
+        }
+      ]
     }
   ],
   "addresses": [

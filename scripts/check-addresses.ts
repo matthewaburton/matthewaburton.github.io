@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
-import { missingAddresses, type Published } from "../src/lib/entries.ts"
+import { missingAddresses, type Published } from "../src/lib/record.ts"
 
 const ROOT = join(import.meta.dirname, "..")
 const DIST = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "dist")

@@ -4,7 +4,8 @@
 // Its file takes main's version only when the draft is unchanged since it was published,
 // that is, when the draft without its marker is the file as first added on main. Otherwise
 // the merge stops and names the file, as it does for any other conflict. A merge never
-// rewrites drafts, so its backup is never force-pushed.
+// rewrites drafts, so its backup is never force-pushed. It waits while main ends at a
+// release commit with no tag, which may still be replaced.
 //
 //   node scripts/drafts-sync.ts
 
@@ -29,6 +30,16 @@ if (branch !== DRAFTS_BRANCH) {
   ])
 }
 if (!branchExists(root, "main")) fail(COMMAND, ["there is no main branch"])
+// A release commit with no tag yet may still be replaced (make release:prepare), so it is
+// merged once tagged, never before.
+const prepared = /^Release (\d+\.\d+\.\d+)$/.exec(
+  git(root, "log", "-1", "--format=%s", "main").out.trim(),
+)
+if (prepared && !git(root, "rev-parse", "--quiet", "--verify", `refs/tags/v${prepared[1]}`).ok) {
+  fail(COMMAND, [
+    `main ends at Release ${prepared[1]}, which isn't tagged yet and may still be replaced; tag it on main with make release VERSION=${prepared[1]} NOTES=notes.md, then run make ${COMMAND} again`,
+  ])
+}
 if (git(root, "status", "--porcelain", "--untracked-files=no").out.trim() !== "") {
   fail(COMMAND, ["the tree has uncommitted changes; commit them first"])
 }
