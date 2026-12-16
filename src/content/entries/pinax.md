@@ -4,6 +4,7 @@ number: 13
 title: Pinax
 summary: A Go library that draws a repository's banner, social preview and mark as SVG, each on the same drafting sheet, so that the repositories that use it read as a set.
 repository: https://github.com/mab-go/pinax
+documentation: https://pkg.go.dev/github.com/mab-go/pinax
 connects: [1, 2, 5, 9, 14]
 ---
 

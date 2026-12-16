@@ -72,6 +72,37 @@ test("a note shows its confidence and its reason; a project its repository, and 
   lacks(project, /Confidence:/)
 })
 
+test("a project's aside links its repository, site and documentation, then where it installs from", () => {
+  const aside = page("/projects/a-project/").match(/<aside class="col-aside"[\s\S]*?<\/aside>/)![0]
+  const blocks = [...aside.matchAll(/<p class="aside-block"[^>]*>([\s\S]*?)<\/p>/g)].map(m => m[1]!)
+  const labels = blocks.map(
+    block => block.match(/<span class="label aside-label"[^>]*>([^<]+)<\/span>/)![1],
+  )
+  assert.deepEqual(labels, ["source", "site", "documentation", "install from", "connects to"])
+  // Addresses are shown without their scheme or a closing slash, in the mono face.
+  has(
+    blocks[1]!,
+    /<a class="mono address"[^>]*href="https:\/\/example\.com\/a-project\/"[^>]*>example\.com\/<wbr \/>a-project<\/a>/,
+  )
+  has(
+    blocks[2]!,
+    /href="https:\/\/example\.com\/a-project\/docs\/"[^>]*>example\.com\/<wbr \/>a-project\/<wbr \/>docs<\/a>/,
+  )
+  // Each place to install from is named, its punctuation set as the title's is.
+  const places = [...blocks[3]!.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m => [
+    m[1],
+    m[2],
+  ])
+  assert.deepEqual(places, [
+    ["https://example.com/marketplace/a-project", "A “marketplace”"],
+    ["https://example.org/a-project", "Another place"],
+  ])
+  // A note's aside has what it connects to, and no links.
+  const noteAside = page("/notes/a-note/").match(/<aside class="col-aside"[\s\S]*?<\/aside>/)![0]
+  has(noteAside, />connects to</)
+  lacks(noteAside, />(source|site|documentation|install from)</)
+})
+
 test("the text is set in rows: each ## heading labels one, and a note's statements are larger", () => {
   const note = page("/notes/a-note/")
   const row = (label: string, statement: boolean) =>

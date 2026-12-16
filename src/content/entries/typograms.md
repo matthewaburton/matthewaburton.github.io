@@ -4,6 +4,7 @@ number: 6
 title: typograms
 summary: A TypeScript fork of typograms, which turns diagrams drawn in plain text into SVG, kept with its features frozen and its output checked against the original's, byte for byte.
 repository: https://github.com/mab-js/typograms
+site: https://mab-js.github.io/typograms/
 connects: [1, 3]
 ---
 

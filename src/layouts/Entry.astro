@@ -6,7 +6,7 @@ import { escapeHtml, type Entry } from "../lib/entries.ts"
 
 // The page of a note or a project (docs/design.md, Notes). The opening row holds the number,
 // and a note's confidence, in the margin; the title, the summary and a note's confidence line
-// in the main column; a project's repository and what the entry connects to in the aside.
+// in the main column; a project's links and what the entry connects to in the aside.
 // The text follows in rows, each ## heading becoming a margin label. A withdrawn entry's page
 // says only why it was withdrawn.
 
@@ -35,9 +35,20 @@ const isStatement = (label?: string) =>
       .toLowerCase(),
   )
 
-/** A repository's address without its scheme, free to break after each slash. */
+/** An address without its scheme, free to break after each slash. */
 const shown = (url: string) =>
   escapeHtml(url.replace(/^https:\/\//, "").replace(/\/$/, "")).replaceAll("/", "/<wbr />")
+
+// A project's links, each under its label, in this order: its repository, then its own site
+// and its documentation where it has them, shown by address; then where it is installed
+// from, each place by its name (docs/design.md, Notes).
+const addresses: [label: string, url: string | undefined][] = project
+  ? [
+      ["source", project.repository],
+      ["site", project.site],
+      ["documentation", project.documentation],
+    ]
+  : []
 ---
 
 <Base
@@ -63,15 +74,25 @@ const shown = (url: string) =>
       </div>
       {project || connects.length > 0 ? (
         <aside class="col-aside">
-          {project && (
+          {addresses.map(
+            ([label, url]) =>
+              url && (
+                <p class="aside-block">
+                  <span class="label aside-label">{label}</span>
+                  <br />
+                  <a class="mono address" href={url} set:html={shown(url)} />
+                </p>
+              ),
+          )}
+          {project?.install && (
             <p class="aside-block">
-              <span class="label aside-label">source</span>
-              <br />
-              <a
-                class="mono repository"
-                href={project.repository}
-                set:html={shown(project.repository)}
-              />
+              <span class="label aside-label">install from</span>
+              {project.install.map(place => (
+                <>
+                  <br />
+                  <a href={place.url}>{place.name}</a>
+                </>
+              ))}
             </p>
           )}
           {connects.length > 0 && (
@@ -180,7 +201,7 @@ const shown = (url: string) =>
     color: var(--color-accent);
   }
 
-  .repository {
+  .address {
     font-size: var(--text-meta);
     overflow-wrap: anywhere;
   }

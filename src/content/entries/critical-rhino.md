@@ -4,6 +4,12 @@ number: 11
 title: Critical Rhino
 summary: A warm color scheme, dark and light, for editors and terminals, generated from one palette, with each color measured for contrast on the surfaces it is drawn on.
 repository: https://github.com/matthewaburton/critical-rhino
+site: https://mattburton.dev/critical-rhino/
+install:
+  - name: Visual Studio Marketplace
+    url: https://marketplace.visualstudio.com/items?itemName=matthewaburton.critical-rhino
+  - name: Open VSX
+    url: https://open-vsx.org/extension/matthewaburton/critical-rhino
 connects: [12]
 ---
 

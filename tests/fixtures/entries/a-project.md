@@ -4,6 +4,13 @@ number: 1
 title: A project
 summary: A project's summary says what it is and what it does, in a sentence or two.
 repository: https://github.com/matthewaburton/matthewaburton.github.io
+site: https://example.com/a-project/
+documentation: https://example.com/a-project/docs/
+install:
+  - name: A "marketplace"
+    url: https://example.com/marketplace/a-project
+  - name: Another place
+    url: https://example.org/a-project
 connects: [2]
 ---
 

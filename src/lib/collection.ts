@@ -27,9 +27,12 @@ function typeset(data: EntryData): EntryData {
     summary: smartPunctuation(data.summary),
     ...(data.withdrawn === undefined ? {} : { withdrawn: smartPunctuation(data.withdrawn) }),
   }
-  return data.kind === "note"
-    ? { ...data, ...text, reason: smartPunctuation(data.reason) }
-    : { ...data, ...text }
+  if (data.kind === "note") return { ...data, ...text, reason: smartPunctuation(data.reason) }
+  if (data.kind === "project" && data.install) {
+    const install = data.install.map(place => ({ ...place, name: smartPunctuation(place.name) }))
+    return { ...data, ...text, install }
+  }
+  return { ...data, ...text }
 }
 
 export const asEntry = (stored: Stored): Entry => ({ ...typeset(stored.data), id: stored.id })

@@ -4,6 +4,7 @@ number: 8
 title: mab-go/logging
 summary: Structured logging for Go on the standard library's slog, with typed events that give each kind of record a stable name to filter on, and no dependencies.
 repository: https://github.com/mab-go/logging
+documentation: https://pkg.go.dev/github.com/mab-go/logging
 connects: [1, 2, 4, 5]
 ---
 

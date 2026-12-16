@@ -143,8 +143,12 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   (`note`, `project` or `lab`), `number`, `title`, `summary` and `connects` (the numbers it
   links to); for notes and lab entries `confidence`; for a note `reason`, one sentence on
   its confidence word; for a project `repository`, its public repository's `https://`
-  address. `cites` and `withdrawn` are described below. The schema refuses any other key,
-  and a confidence word on a project.
+  address. A project may also give `site`, its own site; `documentation`, where a library's
+  documentation lives; and `install`, the places it is installed from, each a `name` and a
+  `url`. Every address is `https://`, and only projects take these. They link the project's
+  own places: not pages others generate about it, and not what its repository already leads
+  to. `cites` and `withdrawn` are described below. The schema refuses any other key, and a
+  confidence word on a project.
 - Front matter is written with plain `'`, `"`, `--` and `...`, as the text is. Pages set
   them as typographic marks, by the Markdown's rules (`src/lib/typography.ts`).
 - The file name is the address: `src/content/entries/critical-rhino.md` is

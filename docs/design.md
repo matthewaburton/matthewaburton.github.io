@@ -169,7 +169,8 @@ exempt. When a pair fails, change the color, never the minimum.
 - Every row has three columns: a **margin** (150px, right-aligned), the **main column**
   (behind a 1px line in `margin`), and an **aside** (at least 200px).
 - The margin holds labels in small caps, entry numbers, confidence words, dates and
-  versions. The aside holds short notes, legends, sidenotes and "connects to" blocks.
+  versions. The aside holds short notes, legends, sidenotes, a project's links and
+  "connects to" blocks.
 - Rows are separated by hairlines in `rule`.
 - At phone width the margin moves above the main column, the margin line goes, and asides
   follow the content. A label then sits just above what it labels, and an aside just below
@@ -272,6 +273,11 @@ Spacing, controls and motion:
 - Notes that state a rule may use the margin labels _problem_ and _therefore_, with the
   statements in the main column at a larger size, in regular weight. Other notes don't.
 - Project pages use a plain problem → approach shape, with labels in the margin.
+- A project page's aside links the project under a label for each kind of link, in this
+  order: _source_, its repository; _site_, its own site; _documentation_; and _install
+  from_, the places it is installed from, each by its name. Addresses are set in Red Hat
+  Mono, without their scheme. A link appears only where the project has one, and "connects
+  to" follows.
 - A note closes with "connects to" in the margin and a sentence that links onward.
 
 ## Figures

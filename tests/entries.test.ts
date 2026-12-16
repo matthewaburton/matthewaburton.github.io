@@ -80,6 +80,48 @@ test("schema: a project links to its repository, and refuses a confidence word",
   assert.equal(entrySchema.safeParse({ ...project, repository: "http://a.b/c" }).success, false)
 })
 
+test("schema: a project may link its site, its documentation and where it installs from", () => {
+  const linked = {
+    ...project,
+    site: "https://example.com/",
+    documentation: "https://example.com/docs/",
+    install: [{ name: "A marketplace", url: "https://example.com/m" }],
+  }
+  assert.equal(entrySchema.safeParse(linked).success, true)
+  for (const key of ["site", "documentation"]) {
+    assert.equal(entrySchema.safeParse({ ...linked, [key]: "http://example.com/" }).success, false)
+  }
+  const place = (extra: object) => ({ ...linked, install: [extra] })
+  assert.equal(entrySchema.safeParse(place({ url: "https://example.com/m" })).success, false)
+  assert.equal(
+    entrySchema.safeParse(place({ name: "", url: "https://example.com/m" })).success,
+    false,
+  )
+  assert.equal(
+    entrySchema.safeParse(place({ name: "M", url: "http://example.com/m" })).success,
+    false,
+  )
+  assert.equal(
+    entrySchema.safeParse(place({ name: "M", url: "https://example.com/m", note: "x" })).success,
+    false,
+  )
+  assert.equal(entrySchema.safeParse({ ...linked, install: [] }).success, false)
+})
+
+test("schema: only a project takes links", () => {
+  const { reason: _, ...lab } = { ...note, kind: "lab" }
+  assert.equal(entrySchema.safeParse(lab).success, true)
+  const links = {
+    site: "https://example.com/",
+    documentation: "https://example.com/docs/",
+    install: [{ name: "A marketplace", url: "https://example.com/m" }],
+  }
+  for (const [key, value] of Object.entries(links)) {
+    assert.equal(entrySchema.safeParse({ ...note, [key]: value }).success, false, `note ${key}`)
+    assert.equal(entrySchema.safeParse({ ...lab, [key]: value }).success, false, `lab ${key}`)
+  }
+})
+
 test("schema: an unknown or misspelt key is refused", () => {
   assert.equal(entrySchema.safeParse({ ...note, conects: [1] }).success, false)
 })

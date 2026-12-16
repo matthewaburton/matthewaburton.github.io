@@ -25,10 +25,15 @@ const common = {
   cites: z.array(citation).default([]),
 }
 
+/** An https:// address; `what` names it in the error. */
+const https = (what: string) =>
+  z.string().regex(/^https:\/\/[^\s]+$/, `${what} is an https:// address`)
+
 // Strict objects refuse unknown keys, so a misspelt field fails instead of vanishing.
 // Notes and lab entries carry a confidence word; projects don't, and refuse one. A note
 // gives one sentence of reason for its word, shown atop its page; a lab entry has no page.
-// A project links to its public repository.
+// A project links to its public repository and, where they exist, to its own site, its
+// documentation and the places it is installed from, each named. Only projects take links.
 export const entrySchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("note"),
@@ -39,7 +44,13 @@ export const entrySchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("lab"), confidence: z.enum(CONFIDENCE), ...common }),
   z.strictObject({
     kind: z.literal("project"),
-    repository: z.string().regex(/^https:\/\/[^\s]+$/, "a repository is an https:// address"),
+    repository: https("a repository"),
+    site: https("a site").optional(),
+    documentation: https("documentation").optional(),
+    install: z
+      .array(z.strictObject({ name: z.string().min(1), url: https("an install address") }))
+      .min(1)
+      .optional(),
     ...common,
   }),
 ])
