@@ -26,6 +26,7 @@ RESUME ?=
 .PHONY: help \
         setup setup\:npm setup\:hooks doctor deny\:secret \
         dev build preview fixtures\:preview fonts counter images experience\:import \
+        entry\:new entry\:publish entry\:renumber drafts\:sync \
         check typecheck lint fmt fmt\:check test tokens\:check contrast\:check \
         deny\:check banned\:check addresses\:check links\:check workflows\:check \
         addresses\:record release \
@@ -94,6 +95,8 @@ doctor: ## Check Node and npm are at their pins, the dependencies are as locked,
 	else bad "deny list not found at $(DENYLIST)" "create it, one term per line, or set DENYLIST"; fi; \
 	if [ "$$(git config core.hooksPath)" = scripts/hooks ]; then ok "git hooks enabled"; \
 	else bad "git hooks not enabled" "make setup:hooks"; fi; \
+	if [ -n "$$(git config --get drafts.backup)" ]; then ok "drafts.backup is set: drafts may go to the backup"; \
+	else printf '  \033[33m--\033[0m    %s\n' "drafts.backup not set (only a checkout with drafts needs it)"; fi; \
 	v=$$(uv --version 2>/dev/null | awk '{print $$2}'); \
 	if [ -n "$$v" ]; then ok "uv $$v (only make fonts needs it)"; \
 	else printf '  \033[33m--\033[0m    %s\n' "uv not installed (only make fonts needs it)"; fi; \
@@ -138,6 +141,22 @@ experience\:import: ## Copy the résumé export into src/data/, then check every
 		echo "experience:import: the new export is copied, and every build fails until the copy above is re-read and its citations updated"; \
 		exit 1; }
 	@echo "experience:import: every citation matches the export"
+
+#------------------------------------------------------------------------------
+# Drafts
+#------------------------------------------------------------------------------
+
+entry\:new: ## Start a draft, on the drafts branch: make entry:new KIND=note|project|lab TITLE="..."
+	@node scripts/entry-new.ts "$$KIND" "$$TITLE"
+
+entry\:publish: ## Copy finished drafts onto main without their marker, for the next release: make entry:publish ENTRIES="<name> ..."
+	@node scripts/entry-publish.ts "$$ENTRIES"
+
+entry\:renumber: ## Renumber drafts, and every reference to them, on the drafts branch: make entry:renumber MOVES="15=16 16=15"
+	@node scripts/entry-renumber.ts "$$MOVES"
+
+drafts\:sync: ## Merge main into the drafts branch after a release, resolving each newly published entry
+	@node scripts/drafts-sync.ts
 
 #------------------------------------------------------------------------------
 # Check

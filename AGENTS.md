@@ -203,6 +203,30 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   while `drafts.backup` is unset, empty or `origin`'s address. Its other checks run on the
   backup push too, so a draft is clean before it leaves the machine.
 
+The commands carry a draft from its start to `main`:
+
+- `make entry:new KIND=note TITLE="..."`, on `drafts`: takes the next free number, above
+  every entry on `drafts` and on `main`; makes the file name from the title; and lays out
+  the front matter for its kind, with the marker. A field still to be written holds
+  "(to write)", which `entry:publish` refuses.
+- `make dev` on `drafts` shows the site with every draft in it.
+- `make entry:publish ENTRIES="<name> ..."`, on `main`: copies each finished draft from
+  `drafts` without its marker, and leaves the files to be committed; the next release
+  publishes them. It takes several at once, so drafts that refer to one another publish
+  together. It refuses a gap in the published numbers, naming the draft still waiting or
+  saying to renumber; a number `main` already has; and a reference, in `connects` or as
+  `[](/N/)`, to a draft it isn't publishing.
+- `make entry:renumber MOVES="15=16 16=15"`, on `drafts`: renumbers drafts all at once, so
+  swaps work, and updates each `connects` and `[](/N/)` that names a moved draft. It changes
+  only marked files. It never renumbers a published entry and never moves a draft onto a
+  published number, but a draft may move off one, as when an entry added on `main` took a
+  number a draft had.
+- `make drafts:sync`, on `drafts`, after each release: merges `main` into it. A newly
+  published entry takes `main`'s version, but only when the draft is unchanged since it was
+  published; otherwise, as on any other conflict, the merge stops for a person to resolve.
+  A merge never rewrites `drafts`, so its backup is never force-pushed. Matt then pushes
+  `drafts` to the backup.
+
 ## The home page
 
 - The opening is `src/content/home.md`: its `title`, `lede` and `cites` in front matter,
@@ -263,7 +287,8 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 Run `make` to list every command. Start with `make setup`, which installs the locked
 dependencies and enables the git hooks, and `make doctor`, which confirms that Node and npm
 are at their pins (`.nvmrc` and the `engines` in `package.json`), that the dependencies
-match the lockfile, that the private deny list is present, and that the hooks are on.
+match the lockfile, that the private deny list is present, and that the hooks are on. It
+also says whether `drafts.backup` is set, which only a checkout with drafts needs.
 
 The hooks (`scripts/hooks/`) refuse a commit whose staged changes or message hold a term
 from the deny list, and a push that would send one anywhere: a tag message, a commit
