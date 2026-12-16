@@ -198,9 +198,12 @@ that changes only the tooling is pushed without one.
   - a patch version at which any entry records something;
   - a confidence change unless one item of the notes holds both the entry's number, as a
     cross-reference gives it (`(12)`), and its new word. An item is a list item or a
-    paragraph, its wrapped lines joined; case is ignored, and so are `_` or `*` around the
-    word. A change is a word recorded after the first; the first is the word an entry was
-    published with.
+    paragraph, as Markdown reads them, its wrapped lines joined: a heading, a rule or a code
+    block is none, and only a bullet or a list starting at 1 interrupts a paragraph, so a
+    wrapped line beginning "16. " stays in it. Code spans, link destinations and autolinks
+    don't count. Case is ignored, and so are `_` or `*` around the word, but not a word
+    joined to it by them, or a suffix. A change is a word recorded after the first; the
+    first is the word an entry was published with.
 - **What `--verify` can't see:** a new page that isn't an entry, added in a patch, since
   addresses carry no version. `release:prepare` refuses that before the release commit.
 - **`make addresses:record` retires,** since `release:prepare` does its work. AGENTS.md's

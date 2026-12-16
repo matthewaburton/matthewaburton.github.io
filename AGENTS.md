@@ -188,7 +188,9 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   twice. It also fails if a recorded number moves to another entry, a recorded address
   stops resolving, or a withdrawn entry is no longer withdrawn.
 - Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
-  Changing one is a minor release, and the notes say why.
+  Changing one is a minor release, and the release notes say why: one item of them, a list
+  item or a paragraph, names the entry's number as a cross-reference gives it, `(12)`, and
+  its new word. The release checks it.
 - A published note that changes in substance gets `revised`: one sentence saying what
   changed. It is pending until the release moves it into the record, at that release, and
   removes it from the note; the note then shows it in its history. A revision is a minor
@@ -403,8 +405,12 @@ To release:
    untracked file, a branch other than main, a `VERSION` that doesn't match, a tag that
    exists, a `HEAD` that isn't the release commit, and notes that are empty or hold a
    deny-list term or banned phrase. Then it runs `make check`, and refuses unless the record
-   holds the release and everything the build has. Only then does it create the annotated
-   tag on `HEAD`, with the notes as its message, Markdown headings kept. It never pushes.
+   and the build agree, as `make release:prepare` leaves them: anything the build has that
+   the record lacks, an entry that still carries `revised`, a confidence word or withdrawal
+   the record's latest doesn't match, a `VERSION` that isn't the record's latest release, a
+   patch version at which any entry records something, and a confidence change the notes
+   don't name. Only then does it create the annotated tag on `HEAD`, with the notes as its
+   message, Markdown headings kept. It never pushes.
 4. Matt pushes the commit and the tag: `git push origin main v1.3.0`. The `pre-push` hook
    checks every tag message, commit message and changed file before anything is sent.
 
@@ -420,11 +426,14 @@ pushed is asked of origin itself. Once it is on origin, it is never replaced: ta
 is with `make release`, or fix it forward with the next release.
 
 The release workflow runs `make check` again, then refuses a tag that isn't annotated,
-doesn't match `VERSION` or isn't on the release commit, notes that fail the checks, and a
-record that doesn't hold the release and everything the build has
-(`node scripts/release.ts --verify`). It reads only the tagged commit, never git history. It
-creates the GitHub release with the tag's notes, deploys to Pages, and asks the GitHub
-profile to redraw from the release. The site changes only on a release.
+doesn't match `VERSION` or isn't on the release commit, notes that fail the checks, and
+everything `make release` refuses in the record, the build and the notes
+(`node scripts/release.ts --verify`). It reads only the tagged commit, never git history, so
+its shallow checkout reaches the same answer. One thing it can't see is a new page that
+isn't an entry, added in a patch release, since addresses carry no version;
+`make release:prepare` refuses that before the release commit. It creates the GitHub release
+with the tag's notes, deploys to Pages, and asks the GitHub profile to redraw from the
+release. The site changes only on a release.
 
 - Both workflows read the deny list from the `DENY_TERMS` repository secret, and fail
   without it.

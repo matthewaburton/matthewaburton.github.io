@@ -6,9 +6,11 @@
 // main, HEAD isn't the release commit make release:prepare makes ("Release x.y.z"),
 // VERSION doesn't match, the tag exists, or the notes are empty or fail the deny-list or
 // banned-phrase checks. Then it runs make check, and refuses unless the record
-// (src/data/published.json) holds the release, as make release:prepare stamps it, and
-// everything the build has. Only before v1.0.0, while the record holds no release, is the
-// record left unchecked.
+// (src/data/published.json) and the build agree, as make release:prepare leaves them, and
+// the version and the notes fit what the record says the release did (releaseProblems in
+// src/lib/record.ts). Only before v1.0.0, while the record holds no release, is the record
+// left unchecked. It reads only the tagged commit, never git history, so the release
+// workflow's shallow checkout checks a tag as make release does.
 //
 //   node scripts/release.ts <x.y.z> <notes>         make release
 //   node scripts/release.ts --verify <tag> <notes>  the release workflow, after make check:
@@ -18,7 +20,7 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
-import { parseRecord, unrecorded, type Built } from "../src/lib/record.ts"
+import { parseRecord, releaseProblems, type Built } from "../src/lib/record.ts"
 import { readBuilt } from "./lib/built.ts"
 import { repoRoot } from "./lib/entry-files.ts"
 
@@ -81,10 +83,10 @@ function releaseCommit(version: string): string[] {
 }
 
 /**
- * The record holds the release, as make release:prepare stamps it, and every entry and
- * address the build has. Before v1.0.0 the record holds no release, and isn't checked.
+ * The record and the build agree, and the version and the notes fit what the record says
+ * the release did. Before v1.0.0 the record holds no release, and isn't checked.
  */
-function recordIncomplete(version: string): string[] {
+function recordProblems(version: string, notes: string): string[] {
   const { record, problems } = parseRecord(
     JSON.parse(readFileSync(join(ROOT, "src", "data", "published.json"), "utf8")),
   )
@@ -96,13 +98,7 @@ function recordIncomplete(version: string): string[] {
   } catch (error) {
     return [(error as Error).message]
   }
-  const prepare = `make release:prepare VERSION=${version}`
-  return [
-    ...(record.releases.some(release => release.version === version)
-      ? []
-      : [`the record doesn't hold release ${version}; prepare it with ${prepare}`]),
-    ...unrecorded(record, built).map(line => `${line}; prepare the release with ${prepare}`),
-  ]
+  return releaseProblems(record, built, version, readFileSync(notes, "utf8"))
 }
 
 function tag(version: string, notesArg: string) {
@@ -136,7 +132,7 @@ function tag(version: string, notesArg: string) {
   if (!run("make", "check")) refuse(["make check failed"])
   const changed = uncommitted(notes)
   if (changed.length > 0) refuse(["make check changed the tree", ...changed])
-  const record = recordIncomplete(version)
+  const record = recordProblems(version, notes)
   if (record.length > 0) refuse(record)
 
   execFileSync("git", ["tag", "-a", name, "-F", notes, "--cleanup=verbatim"], {
@@ -166,7 +162,7 @@ function verify(name: string, out: string) {
   // The message is everything after the tag object's header, byte for byte.
   const object = execFileSync("git", ["cat-file", "tag", `refs/tags/${name}`], { cwd: ROOT })
   writeFileSync(out, object.subarray(object.indexOf("\n\n") + 2))
-  problems.push(...checkNotes(resolve(out)), ...recordIncomplete(current))
+  problems.push(...checkNotes(resolve(out)), ...recordProblems(current, resolve(out)))
   if (problems.length > 0) refuse(problems, outcome)
   console.log(
     `release: ${name} matches VERSION, is annotated, and its notes pass; wrote them to ${out}`,

@@ -295,3 +295,149 @@ test("--verify refuses each tag make release would refuse, and a shallow clone a
     s.done()
   }
 })
+
+// The record against the build, the version and the notes
+
+/** A scratch site where entry 2 changes from holding to settled, prepared as 1.1.0. */
+function settled() {
+  const s = site()
+  s.commit("Settle two", {
+    [`${ENTRIES}/two.md`]: entry("note", 2).replace("confidence: holding", "confidence: settled"),
+  })
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  return s
+}
+
+const NAMED = [
+  "# Notes",
+  "",
+  "- Entry 2 (2) moved from holding to",
+  "  _settled_ after a second trial.",
+  "",
+].join("\n")
+
+const UNNAMED = ["# Notes", "", "- Entry 2 (2) changed.", "- It is now settled.", ""].join("\n")
+
+/** Amend files into the release commit, as a hand edit after release:prepare would be. */
+function amend(s: Site, files: Record<string, string>) {
+  for (const [path, text] of Object.entries(files)) s.write(path, text)
+  s.git("add", "-A")
+  s.git("commit", "-q", "--amend", "--no-edit")
+}
+
+const SETTLED = entry("note", 2).replace("confidence: holding", "confidence: settled")
+const withRelease = (s: Site, version: string, at: string) =>
+  `${JSON.stringify({ ...s.record(), releases: [...s.record().releases, { version, at }] }, null, 2)}\n`
+
+/** Each disagreement after release:prepare: how to make it, and what make release says. */
+const DISAGREEMENTS: [string, () => Site, string, RegExp][] = [
+  [
+    "a confidence change the notes don't name",
+    settled,
+    UNNAMED,
+    /the notes don't name the confidence change of entry 2 \(two\) to settled: one item must hold "\(2\)" and the word/,
+  ],
+  [
+    "a note that still carries revised",
+    () => {
+      const s = settled()
+      amend(s, {
+        [`${ENTRIES}/two.md`]: SETTLED.replace(
+          "---\n\nText.",
+          "revised: Adds a trial.\n---\n\nText.",
+        ),
+      })
+      return s
+    },
+    NAMED,
+    /entry 2 \(two\) still carries revised; make release:prepare VERSION=1\.1\.0 moves it into the record/,
+  ],
+  [
+    "a confidence word the record's latest doesn't match",
+    () => {
+      const s = settled()
+      amend(s, { [`${ENTRIES}/two.md`]: entry("note", 2).replace("holding", "open") })
+      return s
+    },
+    NAMED,
+    /entry 2 \(two\)'s confidence word is open, and the record's latest is settled/,
+  ],
+  [
+    "a withdrawal the record doesn't hold",
+    () => {
+      const s = settled()
+      amend(s, { [`${ENTRIES}/one.md`]: entry("project", 1, ["withdrawn: Why."]) })
+      return s
+    },
+    NAMED,
+    /entry 1 \(one\) is withdrawn, and the record says it isn't/,
+  ],
+  [
+    "a release that isn't the record's latest",
+    () => {
+      const s = settled()
+      amend(s, { [RECORD]: withRelease(s, "1.2.0", "2099-01-01T00:00:00Z") })
+      return s
+    },
+    NAMED,
+    /1\.1\.0 isn't the record's latest release, 1\.2\.0/,
+  ],
+  [
+    "a patch release at which an entry records something",
+    () => {
+      const s = site()
+      const run = s.prepare("1.0.1")
+      assert.equal(run.status, 0, run.err)
+      const record = s.record()
+      record.entries[1] = { ...record.entries[1]!, withdrawn: "1.0.1" }
+      amend(s, {
+        [RECORD]: `${JSON.stringify(record, null, 2)}\n`,
+        [`${ENTRIES}/two.md`]: entry("note", 2, ["withdrawn: Why."]),
+      })
+      return s
+    },
+    "# 1.0.1\n\nA fix.\n",
+    /1\.0\.1 is a patch release, which adds nothing, and records its withdrawal for entry 2 \(two\); make it a minor release/,
+  ],
+]
+
+test("make release tags a prepared release whose notes name its confidence change", () => {
+  const s = settled()
+  const run = s.release("1.1.0", NAMED)
+  assert.equal(run.status, 0, run.err)
+  assert.deepEqual(tags(s), ["v1.0.0", "v1.1.0"])
+  s.done()
+})
+
+test("make release refuses each disagreement of the record, the build and the notes", () => {
+  for (const [what, disagree, notes, problem] of DISAGREEMENTS) {
+    const s = disagree()
+    const version = s.read("VERSION").trim()
+    const run = s.release(version, notes)
+    assert.equal(run.status, 1, what)
+    assert.match(run.err, problem, what)
+    assert.deepEqual(tags(s), ["v1.0.0"], what)
+    s.done()
+  }
+})
+
+test("--verify refuses each disagreement make release refuses, and a shallow clone agrees", () => {
+  for (const [what, disagree, notes, problem] of DISAGREEMENTS) {
+    const s = disagree()
+    const version = s.read("VERSION").trim()
+    // Tagged by hand, as if make release had been skipped.
+    const file = join(s.dir, "tag-notes.md")
+    writeFileSync(file, notes)
+    s.git("tag", "-a", `v${version}`, "-F", file, "--cleanup=verbatim")
+    for (const [where, run] of [
+      ["here", verifyHere(s, `v${version}`)],
+      ["in a shallow clone", verifyShallow(s, `v${version}`)],
+    ] as const) {
+      assert.equal(run.status, 1, `${what}, ${where}`)
+      assert.match(run.err, problem, `${what}, ${where}`)
+      assert.match(run.err, /release: refused; nothing was released/, `${what}, ${where}`)
+    }
+    s.done()
+  }
+})

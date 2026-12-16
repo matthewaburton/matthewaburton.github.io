@@ -425,5 +425,195 @@ export function lacking(earlier: unknown, record: Published): string[] {
   return lines
 }
 
+/** What an entry records at a release: its publication, a revision, a confidence change, a withdrawal. */
+function recordsAt(entry: Recorded, version: string): string[] {
+  return [
+    ...(entry.published === version ? ["its publication"] : []),
+    ...(entry.revisions ?? []).filter(r => r.version === version).map(() => "a revision"),
+    ...(entry.confidence ?? [])
+      .slice(1)
+      .filter(c => c.version === version)
+      .map(c => `a confidence change to ${c.word}`),
+    ...(entry.withdrawn === version ? ["its withdrawal"] : []),
+  ]
+}
+
+/**
+ * The confidence changes a release records: each word recorded at it after an entry's
+ * first, which is the word the entry was published with.
+ */
+export function confidenceChanges(
+  record: Published,
+  version: string,
+): { number: number; id: string; word: Word }[] {
+  return record.entries.flatMap(entry =>
+    (entry.confidence ?? [])
+      .slice(1)
+      .filter(c => c.version === version)
+      .map(c => ({ number: entry.number, id: entry.id, word: c.word })),
+  )
+}
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/
+const HEADING = /^ {0,3}#{1,6}(?:\s|$)/
+/** A thematic break, or under a paragraph, the line that makes it a heading. */
+const RULE = /^ {0,3}(?:=+|-+|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$/
+const BULLET = /^( *)[-*+][ \t]+/
+const ORDERED = /^( *)(\d{1,9})[.)][ \t]+/
+
+/**
+ * The items of release notes, as Markdown reads them: each list item or paragraph, its
+ * wrapped lines joined. Headings, code blocks and rules are no items, and end the one
+ * before them. A bullet, or an ordered list starting at 1, starts an item anywhere; a
+ * later number starts one only as the next item of an ordered list, so a wrapped line
+ * that begins "16. " stays in its paragraph.
+ */
+export function noteItems(notes: string): string[] {
+  const items: string[] = []
+  let item: string[] = []
+  /** The current item's kind, and for a list item, the indent its text starts at. */
+  let kind: "none" | "paragraph" | "bullet" | "ordered" = "none"
+  let indent = 0
+  let fence: string | undefined
+  const end = () => {
+    if (item.length > 0) items.push(item.join(" "))
+    item = []
+    kind = "none"
+  }
+  for (const line of notes.split(/\r?\n/)) {
+    if (fence !== undefined) {
+      if (line.trim().startsWith(fence)) fence = undefined
+      continue
+    }
+    const opened = FENCE.exec(line)
+    if (opened) {
+      end()
+      fence = opened[1]![0]!.repeat(opened[1]!.length)
+      continue
+    }
+    if (line.trim() === "") {
+      end()
+      continue
+    }
+    if (HEADING.test(line)) {
+      end()
+      continue
+    }
+    if (RULE.test(line)) {
+      // Under a paragraph, = or - makes it a heading, which is no item.
+      if (kind === "paragraph" && /^ {0,3}[=-]/.test(line)) item = []
+      end()
+      continue
+    }
+    const bullet = BULLET.exec(line)
+    const ordered = ORDERED.exec(line)
+    const startsItem =
+      bullet !== null ||
+      (ordered !== null &&
+        (ordered[2] === "1" ||
+          kind === "none" ||
+          (kind === "ordered" && ordered[1]!.length < indent)))
+    if (startsItem) {
+      end()
+      const marker = (bullet ?? ordered)!
+      kind = bullet ? "bullet" : "ordered"
+      indent = marker[0].length
+    } else if (kind === "none") {
+      kind = "paragraph"
+    }
+    item.push(line.trim())
+  }
+  end()
+  return items
+}
+
+/** An item's text without code spans, link destinations and autolinks, which name nothing. */
+const prose = (item: string): string =>
+  item
+    .replace(/(`+)[\s\S]*?\1/g, " ")
+    .replace(/\]\([^)]*\)/g, "]")
+    .replace(/<[^<>\s]+>/g, " ")
+
+/**
+ * Whether the notes name a confidence change: one item holds both the entry's number, as
+ * a cross-reference gives it, "(12)", and its new word, in any case, italic or bold, as a
+ * word of its own: not inside another, or joined to one by _ or *.
+ */
+export function notesName(notes: string, number: number, word: string): boolean {
+  const named = new RegExp(`(?<![\\p{L}\\p{N}_*])[_*]*${word}[_*]*(?![\\p{L}\\p{N}_*])`, "iu")
+  return noteItems(notes)
+    .map(prose)
+    .some(item => item.includes(`(${number})`) && named.test(item))
+}
+
+/**
+ * Why a release can't be made: the record (at the tagged commit) and the build disagree,
+ * or the version or the notes don't fit what the record says the release did. It reads
+ * only the record and the build, never git history, so the release workflow's shallow
+ * checkout checks a release as make release does. One line per problem.
+ *
+ * It can't see a new page that isn't an entry, added in a patch release, since addresses
+ * carry no version; make release:prepare refuses that before the release commit.
+ */
+export function releaseProblems(
+  record: Published,
+  built: Built,
+  version: string,
+  notes: string,
+): string[] {
+  const prepare = `make release:prepare VERSION=${version}`
+  const problems = unrecorded(record, built).map(
+    line => `${line}; prepare the release with ${prepare}`,
+  )
+  const byNumber = new Map(record.entries.map(e => [e.number, e]))
+  for (const b of built.entries) {
+    const name = `entry ${b.number} (${b.id})`
+    if (b.revised !== undefined) {
+      problems.push(`${name} still carries revised; ${prepare} moves it into the record`)
+    }
+    const recorded = byNumber.get(b.number)
+    if (!recorded) continue
+    const kind = kindProblems(recorded, b)
+    problems.push(...kind)
+    const word = latestWord(recorded)
+    if (kind.length === 0 && b.confidence !== word) {
+      problems.push(
+        `${name}'s confidence word is ${b.confidence}, and the record's latest is ${word}; prepare the release again with ${prepare}`,
+      )
+    }
+    if (b.withdrawn !== (recorded.withdrawn !== undefined)) {
+      problems.push(
+        `${name} is ${b.withdrawn ? "" : "not "}withdrawn, and the record says ${recorded.withdrawn ? `it was withdrawn in ${recorded.withdrawn}` : "it isn't"}; prepare the release again with ${prepare}`,
+      )
+    }
+  }
+
+  const latest = record.releases.at(-1)?.version
+  if (!record.releases.some(r => r.version === version)) {
+    problems.push(`the record doesn't hold release ${version}; prepare it with ${prepare}`)
+  } else if (latest !== version) {
+    problems.push(`${version} isn't the record's latest release, ${latest}`)
+  }
+
+  if (isPatch(version)) {
+    for (const entry of record.entries) {
+      for (const what of recordsAt(entry, version)) {
+        problems.push(
+          `${version} is a patch release, which adds nothing, and records ${what} for entry ${entry.number} (${entry.id}); make it a minor release`,
+        )
+      }
+    }
+  }
+
+  for (const change of confidenceChanges(record, version)) {
+    if (!notesName(notes, change.number, change.word)) {
+      problems.push(
+        `the notes don't name the confidence change of entry ${change.number} (${change.id}) to ${change.word}: one item must hold "(${change.number})" and the word`,
+      )
+    }
+  }
+  return problems
+}
+
 /** The record as the file holds it: two-space JSON, as Prettier leaves it. */
 export const formatRecord = (record: Published): string => `${JSON.stringify(record, null, 2)}\n`

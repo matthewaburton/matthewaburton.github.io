@@ -9,11 +9,15 @@ import { test } from "node:test"
 import {
   checkRecord,
   compareVersions,
+  confidenceChanges,
   formatRecord,
   isPatch,
   lacking,
   missingAddresses,
+  noteItems,
+  notesName,
   parseRecord,
+  releaseProblems,
   stamp,
   unrecorded,
   type Built,
@@ -517,4 +521,223 @@ test("a revision carried to an entry withdrawn since is dropped", () => {
   assert.deepEqual(recorded, ["entry 2 (a-note), withdrawn"])
   assert.equal(record.entries[1]!.revisions, undefined)
   assert.deepEqual(checkRecord(record), [])
+})
+
+// The release's checks of the record, the build and the notes
+
+/** The sample with release 1.2.0 stamped: a confidence change, a revision and a new entry. */
+function released(version = "1.2.0"): { record: Published; built: Built } {
+  const built = builtFrom()
+  built.entries[1] = { ...built.entries[1]!, confidence: "settled", revised: "Adds a trial." }
+  built.entries.push({ number: 4, id: "new", kind: "project", withdrawn: false })
+  const { record } = stamp(sample(), built, { version, at })
+  const { revised: _, ...moved } = built.entries[1]!
+  built.entries[1] = moved
+  return { record, built }
+}
+
+const NAMED = "- A note (2) is now _settled_."
+
+test("a release's confidence changes are the words after an entry's first", () => {
+  const { record } = released()
+  assert.deepEqual(confidenceChanges(record, "1.2.0"), [
+    { number: 2, id: "a-note", word: "settled" },
+  ])
+  assert.deepEqual(confidenceChanges(record, "1.1.0"), [])
+})
+
+test("a prepared release whose notes name its confidence change has no problems", () => {
+  const { record, built } = released()
+  assert.deepEqual(releaseProblems(record, built, "1.2.0", NAMED), [])
+})
+
+test("the notes' items are list items and paragraphs, wrapped lines joined", () => {
+  assert.deepEqual(
+    noteItems(
+      [
+        "# Notes",
+        "- One",
+        "  wrapped.",
+        "* Two.",
+        "",
+        "A paragraph",
+        "wrapped.",
+        "1. First,",
+        "   wrapped.",
+        "2) Second.",
+        "",
+        "15. Fifteenth,",
+        "16. sixteenth.",
+      ].join("\n"),
+    ),
+    [
+      "- One wrapped.",
+      "* Two.",
+      "A paragraph wrapped.",
+      "1. First, wrapped.",
+      "2) Second.",
+      "15. Fifteenth,",
+      "16. sixteenth.",
+    ],
+  )
+})
+
+test("a line of only spaces ends an item, as a blank one does", () => {
+  assert.deepEqual(noteItems("- Note (2) changed.\n   \nIt is settled."), [
+    "- Note (2) changed.",
+    "It is settled.",
+  ])
+  assert.equal(notesName("- Note (2) changed.\n \t \nIt is settled.", 2, "settled"), false)
+})
+
+test("a wrapped line that begins with a later number stays in its item", () => {
+  assert.deepEqual(noteItems("Note (2) settled in release\n16. Its word is settled."), [
+    "Note (2) settled in release 16. Its word is settled.",
+  ])
+  assert.deepEqual(noteItems("- Note (2) settled in\n16. settled."), [
+    "- Note (2) settled in 16. settled.",
+  ])
+  assert.equal(notesName("Note (2) moved in release\n16. to settled.", 2, "settled"), true)
+})
+
+test("headings, rules and code blocks are no items, and end the one before them", () => {
+  assert.deepEqual(
+    noteItems(
+      [
+        "A paragraph",
+        "## A heading (2) settled",
+        "Another",
+        "Settled (2)",
+        "---",
+        "After the heading",
+        "***",
+        "Text",
+        "```",
+        "(2) settled",
+        "```",
+        "~~~~",
+        "``` not a close",
+        "~~~~",
+        "Last",
+      ].join("\n"),
+    ),
+    // "Another" and "Settled (2)", underlined, are one heading.
+    ["A paragraph", "After the heading", "Text", "Last"],
+  )
+  assert.equal(notesName("## Entry (2) is settled\n\nMore.", 2, "settled"), false)
+  assert.equal(notesName("Entry (2) is settled\n=====", 2, "settled"), false)
+})
+
+test("the notes name a change in one item, by its number and its word", () => {
+  assert.equal(notesName("- A note (2) moved to\n  _settled_.", 2, "settled"), true)
+  assert.equal(notesName("A note (2) is now **Settled**.", 2, "settled"), true)
+  assert.equal(notesName("- A note (2) changed.\n- It is settled.", 2, "settled"), false)
+  assert.equal(notesName("- A note (2) is unsettled.", 2, "settled"), false)
+  assert.equal(notesName("- A note (12) is settled.", 2, "settled"), false)
+  assert.equal(notesName("- A note 2 is settled.", 2, "settled"), false)
+})
+
+test("a word joined to another, or suffixed, isn't the word", () => {
+  for (const notes of [
+    "- A note (2) is_open now.",
+    "- A note (2) is now open_ended.",
+    "- A note (2) is *open*ly argued.",
+    "- A note (2) is reopened.",
+    "- A note (2) opened.",
+  ]) {
+    assert.equal(notesName(notes, 2, "open"), false, notes)
+  }
+  assert.equal(notesName("- A note (2) is _open_.", 2, "open"), true)
+  assert.equal(notesName("- A note (2) is ***open***!", 2, "open"), true)
+})
+
+test("code, link destinations and autolinks name nothing", () => {
+  for (const notes of [
+    "- A note `(2)` is settled.",
+    "- A note (2) is `settled`.",
+    "- A [note](/notes/settled/) (2) changed.",
+    "- A [note (2)](/notes/settled/) changed.",
+    "- A note (2) changed: <https://example.com/settled>.",
+    "- A note changed: [it](/notes/a/(2)/) is settled.",
+  ]) {
+    assert.equal(notesName(notes, 2, "settled"), false, notes)
+  }
+  assert.equal(notesName("- [A note (2)](/2/) is settled.", 2, "settled"), true)
+})
+
+test("the release refuses notes that don't name a confidence change", () => {
+  const { record, built } = released()
+  assert.deepEqual(releaseProblems(record, built, "1.2.0", "- Entry 2 changed."), [
+    'the notes don\'t name the confidence change of entry 2 (a-note) to settled: one item must hold "(2)" and the word',
+  ])
+})
+
+test("the release refuses a version the record doesn't hold, or one that isn't its latest", () => {
+  const { record, built } = released()
+  assert.deepEqual(releaseProblems(record, built, "1.3.0", NAMED), [
+    "the record doesn't hold release 1.3.0; prepare it with make release:prepare VERSION=1.3.0",
+  ])
+  assert.deepEqual(releaseProblems(record, built, "1.1.0", NAMED), [
+    "1.1.0 isn't the record's latest release, 1.2.0",
+  ])
+})
+
+test("the release refuses a patch version at which any entry records something", () => {
+  const { record, built } = released("1.1.1")
+  const withdrawn = { ...record, entries: record.entries.map(e => ({ ...e })) }
+  withdrawn.entries[2]!.withdrawn = "1.1.1"
+  built.entries[2] = { ...built.entries[2]!, withdrawn: true }
+  assert.deepEqual(releaseProblems(withdrawn, built, "1.1.1", NAMED), [
+    "1.1.1 is a patch release, which adds nothing, and records a revision for entry 2 (a-note); make it a minor release",
+    "1.1.1 is a patch release, which adds nothing, and records a confidence change to settled for entry 2 (a-note); make it a minor release",
+    "1.1.1 is a patch release, which adds nothing, and records its withdrawal for entry 3 (a-lab); make it a minor release",
+    "1.1.1 is a patch release, which adds nothing, and records its publication for entry 4 (new); make it a minor release",
+  ])
+  const quiet = stamp(sample(), builtFrom(), { version: "1.1.1", at })
+  assert.deepEqual(releaseProblems(quiet.record, builtFrom(), "1.1.1", ""), [])
+  // A note published in it records its publication, and its first word is no change.
+  const withNote = builtFrom()
+  withNote.entries.push({
+    number: 4,
+    id: "new",
+    kind: "note",
+    confidence: "open",
+    withdrawn: false,
+  })
+  const published = stamp(sample(), withNote, { version: "1.1.1", at })
+  assert.deepEqual(releaseProblems(published.record, withNote, "1.1.1", ""), [
+    "1.1.1 is a patch release, which adds nothing, and records its publication for entry 4 (new); make it a minor release",
+  ])
+})
+
+test("the release refuses a build the record doesn't match", () => {
+  const { record, built } = released()
+  built.entries.push({ number: 5, id: "later", kind: "project", withdrawn: false })
+  built.addresses.push("/projects/later/")
+  built.entries[0] = { ...built.entries[0]!, withdrawn: true }
+  built.entries[1] = { ...built.entries[1]!, confidence: "open", revised: "Again." }
+  const prepare = "make release:prepare VERSION=1.2.0"
+  assert.deepEqual(releaseProblems(record, built, "1.2.0", NAMED), [
+    `entry 5 (later) isn't recorded; prepare the release with ${prepare}`,
+    `address /projects/later/ isn't recorded; prepare the release with ${prepare}`,
+    `entry 1 (a-project) is withdrawn, and the record says it isn't; prepare the release again with ${prepare}`,
+    `entry 2 (a-note) still carries revised; ${prepare} moves it into the record`,
+    `entry 2 (a-note)'s confidence word is open, and the record's latest is settled; prepare the release again with ${prepare}`,
+  ])
+  const unwithdrawn = { ...record, entries: record.entries.map(e => ({ ...e })) }
+  unwithdrawn.entries[2]!.withdrawn = "1.2.0"
+  assert.deepEqual(releaseProblems(unwithdrawn, released().built, "1.2.0", NAMED), [
+    `entry 3 (a-lab) is not withdrawn, and the record says it was withdrawn in 1.2.0; prepare the release again with ${prepare}`,
+  ])
+})
+
+test("the release refuses confidence or revisions that don't fit the entry's kind", () => {
+  const { record, built } = released()
+  built.entries[1] = { number: 2, id: "a-note", kind: "project", withdrawn: false }
+  built.entries[3] = { ...built.entries[3]!, kind: "lab", confidence: "open" }
+  assert.deepEqual(releaseProblems(record, built, "1.2.0", NAMED), [
+    "entry 2 (a-note) is a project, and the record holds its confidence words, which only a note or lab entry has",
+    "entry 2 (a-note) is a project, and the record holds revisions for it, which only a note has",
+    "entry 4 (new) is a lab, and the record holds no confidence word for it, as for a project",
+  ])
 })
