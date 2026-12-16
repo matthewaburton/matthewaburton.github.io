@@ -39,7 +39,7 @@ src/lib/              shared code: entries.ts, experience.ts and home.ts hold th
                       typograms.ts draws the entries' diagrams, code-wrap.ts marks code lines
                       so they wrap, version.ts reads VERSION, counter.ts names the visit
                       counter, sitemap.ts writes the sitemap, card.ts names the link-preview
-                      card and the icons
+                      card and the icons, drafts.ts says where drafts may build
 src/styles/           tokens.ts (every color and size), the CSS made from it, base.css, fonts.css,
                       code-theme.ts (the code tokens as the highlighter's theme)
 src/components/       components (ThemeSwitch.astro; CrossRef.astro; ConfidenceLegend.astro;
@@ -133,9 +133,11 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
 
 ## Entries and addresses
 
-- Numbers are given in writing order (the entries at launch, in the order their work began),
-  permanent, and never reused. A withdrawn entry keeps its number. Groups never own a range
-  of numbers.
+- Numbers are given in writing order: the order in which entries are finished and
+  published. The entries at launch took theirs in the order their work began. A draft's
+  number is a working label until it is published; from then on it is permanent, never
+  reused and never changed. Published numbers run from 1 without a gap, and the build
+  refuses one. A withdrawn entry keeps its number. Groups never own a range of numbers.
 - Addresses use readable names and never change once published. If one must, the old address
   forwards, and the release is major.
 - Every cross-reference must resolve; the build checks it.
@@ -147,8 +149,8 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   documentation lives; and `install`, the places it is installed from, each a `name` and a
   `url`. Every address is `https://`, and only projects take these. They link the project's
   own places: not pages others generate about it, and not what its repository already leads
-  to. `cites` and `withdrawn` are described below. The schema refuses any other key, and a
-  confidence word on a project.
+  to. `cites` and `withdrawn` are described below, and `draft` under "Drafts". The schema
+  refuses any other key, and a confidence word on a project.
 - Front matter is written with plain `'`, `"`, `--` and `...`, as the text is. Pages set
   them as typographic marks, by the Markdown's rules (`src/lib/typography.ts`).
 - The file name is the address: `src/content/entries/critical-rhino.md` is
@@ -180,6 +182,18 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   nothing deploys, so it refuses to record.
 - Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
   Changing one is a minor release, and the notes say why.
+
+## Drafts
+
+- An entry is written as a draft before it is published. A draft carries `draft: true` in
+  its front matter and lives only on the local `drafts` branch. It takes the next free
+  number when it starts, so drafts can refer to one another.
+- The build allows a draft, and a gap in the numbers, only on the `drafts` branch, and
+  never when the `CI` environment variable is set. Anywhere else it refuses both
+  (`src/lib/drafts.ts`). No tracked file on `main` carries the marker, the fixtures
+  included: a test that needs a draft writes one to a temporary directory.
+- Edits to published entries, to current work and to the opening are made on `main`, never
+  on `drafts`, so nothing on `main` ever names a draft.
 
 ## The home page
 

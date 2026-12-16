@@ -168,6 +168,30 @@ test("a withdrawn entry keeps its number, and nothing connects to it", () => {
   ])
 })
 
+test("schema: the draft marker is only ever true", () => {
+  assert.equal(entrySchema.safeParse({ ...note, draft: true }).success, true)
+  assert.equal(entrySchema.safeParse({ ...note, draft: false }).success, false)
+  assert.equal(entrySchema.safeParse({ ...note, draft: "true" }).success, false)
+})
+
+test("a draft builds only where drafts are allowed", () => {
+  const set = [entry("one", 1), entry("two", 2, { draft: true })]
+  assert.deepEqual(checkEntries(set, nothing, { drafts: true }), [])
+  assert.deepEqual(checkEntries(set, nothing), [
+    "two is a draft (draft: true), and drafts build only on the drafts branch, never in CI; make entry:publish copies a finished one without its marker",
+  ])
+})
+
+test("published numbers run from 1 without a gap, except where drafts are allowed", () => {
+  const set = [entry("two", 2), entry("four", 4)]
+  assert.deepEqual(checkEntries(set, nothing), [
+    "no entry has number 1; published numbers run from 1 without a gap",
+    "no entry has number 3; published numbers run from 1 without a gap",
+  ])
+  assert.deepEqual(checkEntries(set, nothing, { drafts: true }), [])
+  assert.deepEqual(checkEntries([], nothing), [])
+})
+
 test("a published entry can't be deleted", () => {
   const published: Published = { entries: [{ number: 1, id: "one" }], addresses: [] }
   assert.deepEqual(checkEntries([], published), [

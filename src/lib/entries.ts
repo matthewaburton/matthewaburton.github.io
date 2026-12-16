@@ -13,7 +13,10 @@ import { typogramCount } from "./typograms.ts"
 export const CONFIDENCE = ["settled", "holding", "open"] as const
 
 const common = {
-  /** Given in writing order, permanent, never reused. */
+  /**
+   * Given in writing order: the order entries are published. A draft's number is a working
+   * label; once published, a number is permanent and never reused.
+   */
   number: z.number().int().positive(),
   title: z.string().min(1),
   summary: z.string().min(1),
@@ -23,6 +26,8 @@ const common = {
   withdrawn: z.string().min(1).optional(),
   /** The résumé-export bullets the entry rests on (the drift check reads these). */
   cites: z.array(citation).default([]),
+  /** Marks a draft, which builds only on the drafts branch (src/lib/drafts.ts). */
+  draft: z.literal(true).optional(),
 }
 
 /** An https:// address; `what` names it in the error. */
@@ -89,8 +94,16 @@ export interface Published {
   addresses: string[]
 }
 
-/** The rules that span the collection. Returns one line per problem. */
-export function checkEntries(entries: Entry[], published: Published): string[] {
+/**
+ * The rules that span the collection. Returns one line per problem. Only where `drafts` is
+ * allowed (the drafts branch, outside CI) may an entry be a draft, or the numbers have a
+ * gap; everywhere else the numbers run from 1 without one.
+ */
+export function checkEntries(
+  entries: Entry[],
+  published: Published,
+  { drafts = false }: { drafts?: boolean } = {},
+): string[] {
   const problems: string[] = []
   const byNumber = new Map<number, Entry[]>()
   for (const entry of entries) {
@@ -121,6 +134,20 @@ export function checkEntries(entries: Entry[], published: Published): string[] {
       else if (!found) problems.push(`${entry.id} connects to entry ${target}, which doesn't exist`)
       else if (found.withdrawn)
         problems.push(`${entry.id} connects to entry ${target}, which is withdrawn`)
+    }
+  }
+
+  if (!drafts) {
+    for (const entry of entries.filter(e => e.draft)) {
+      problems.push(
+        `${entry.id} is a draft (draft: true), and drafts build only on the drafts branch, never in CI; make entry:publish copies a finished one without its marker`,
+      )
+    }
+    const highest = Math.max(0, ...byNumber.keys())
+    for (let number = 1; number <= highest; number++) {
+      if (!byNumber.has(number)) {
+        problems.push(`no entry has number ${number}; published numbers run from 1 without a gap`)
+      }
     }
   }
 

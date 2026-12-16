@@ -9,12 +9,16 @@
 // Every build also writes the entries it loaded, by number and id, to build/entries.json,
 // for make addresses:record (scripts/record-addresses.ts).
 //
+// Drafts, and gaps in the numbers, build only on the drafts branch and never in CI
+// (src/lib/drafts.ts).
+//
 // With SITE_FIXTURES=1 (make fixtures:preview, and the tests), the entries come from
 // tests/fixtures/entries/ and are held to tests/fixtures/published.json instead, the list
 // goes to build/fixtures/, and the opening and current work come from tests/fixtures/ too.
 // astro.config.mjs builds that site apart from this one.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { defineCollection } from "astro:content"
 import { glob } from "astro/loaders"
 import experienceData from "./data/experience.json"
@@ -27,6 +31,7 @@ import {
   type Published,
   type Written,
 } from "./lib/entries.ts"
+import { draftsAllowed } from "./lib/drafts.ts"
 import { checkCitations, loadExperience, type Citing } from "./lib/experience.ts"
 import { nowSchema, openingSchema } from "./lib/home.ts"
 
@@ -78,7 +83,8 @@ const entries = defineCollection({
       const published = JSON.parse(
         readFileSync(new URL(RECORD, context.config.root), "utf8"),
       ) as Published
-      const problems = [...checkEntries(all, published), ...checkText(all)]
+      const drafts = draftsAllowed(fileURLToPath(context.config.root))
+      const problems = [...checkEntries(all, published, { drafts }), ...checkText(all)]
       if (problems.length > 0) fail("The entries break the rules", problems)
       checkDrift(all.map(e => ({ copy: `entry ${e.number} (${e.id})`, cites: e.cites })))
       writeList(context.config.root, all)
