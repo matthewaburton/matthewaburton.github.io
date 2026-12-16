@@ -16,6 +16,7 @@ import { decodeEntities, pageText, walk } from "../scripts/lib/html.ts"
 import { CARD, cardOpening, ICONS } from "../src/lib/card.ts"
 import { COUNTER } from "../src/lib/counter.ts"
 import { smartPunctuation } from "../src/lib/typography.ts"
+import { narrowRowContainer, widerThanPhoneMedia } from "../src/styles/tokens-css.ts"
 import { color } from "../src/styles/tokens.ts"
 
 const ROOT = join(import.meta.dirname, "..")
@@ -127,6 +128,19 @@ test("cross-references read as the title and number, linked to the readable addr
   // In the aside, under "connects to".
   has(note, /<a class="xref" href="\/projects\/a-project\/">A project \(1\)<\/a>/)
   lacks(note, /<a href="\/\d+\/"><\/a>/)
+})
+
+test("the built pages keep the rule for a row too narrow for its aside", () => {
+  // The build minifies the stylesheet, so the comparison ignores whitespace.
+  const squeezed = (text: string) => text.replace(/\s+/g, "")
+  const html = squeezed(page("/projects/a-project/"))
+  assert.ok(html.includes("container:row/inline-size"), "rows aren't containers")
+  // The minifier also writes the phone width's max-width as a range.
+  const wider = widerThanPhoneMedia.replace(/\(max-width:\s*([^)]+)\)/, "(width<=$1)")
+  assert.ok(
+    html.includes(`@media${squeezed(wider)}{@container${squeezed(narrowRowContainer)}{`),
+    `${widerThanPhoneMedia} around ${narrowRowContainer}`,
+  )
 })
 
 test("code is colored with the code tokens, and nothing else", () => {

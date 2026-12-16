@@ -11,7 +11,7 @@ import * as t from "./tokens.ts"
 export interface Token {
   /** The name in docs/design.md's tables. */
   doc: string
-  /** The CSS custom property, or null for a value used only in a media query. */
+  /** The CSS custom property, or null for a value used only in a media or container query. */
   property: string | null
   /** As the tables give them: [value], [light, dark] or [wide, phone]. */
   values: readonly string[]
@@ -46,6 +46,8 @@ export function tokens(): Token[] {
       values: v.phone === undefined ? [v.wide] : [v.wide, v.phone],
     })),
     { doc: "layout-phone", property: null, values: [t.phoneWidth] },
+    { doc: "layout-two", property: null, values: [t.twoColumnsWidth] },
+    { doc: "layout-three", property: null, values: [t.threeColumnsWidth] },
     ...group("control", t.control),
     ...group("motion", t.motion),
   ]
@@ -67,6 +69,17 @@ function toCss(value: string, unit = "rem"): string {
  * stands, and make tokens:check holds it to it.
  */
 export const phoneMedia = `(max-width: ${toCss(t.phoneWidth, "em")})`
+
+/** Wider than a phone: the opposite of phoneMedia, so the two meet with nothing between. */
+export const widerThanPhoneMedia = `not all and ${phoneMedia}`
+
+/**
+ * The container query for a row with room for its margin and main column side by side, but
+ * not its aside. Every row is a container named row (base.css), so it measures the very width
+ * its columns wrap in. Like phoneMedia, the widths are written in, in rem as the layout's
+ * lengths are, and make tokens:check holds base.css to them.
+ */
+export const narrowRowContainer = `row (${toCss(t.twoColumnsWidth)} <= width < ${toCss(t.threeColumnsWidth)})`
 
 function block(selector: string, lines: string[], indent = ""): string {
   return `${indent}${selector} {\n${lines.map(l => `${indent}  ${l}`).join("\n")}\n${indent}}`

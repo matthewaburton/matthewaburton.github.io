@@ -129,6 +129,18 @@ export const layout = {
 /** At or below this width, the layout's phone values apply. */
 export const phoneWidth = "680px"
 
+const total = (...lengths: string[]) =>
+  `${lengths.map(length => Number.parseFloat(length)).reduce((sum, length) => sum + length, 0)}px`
+
+/** The width a row needs for its margin and main column side by side. */
+export const twoColumnsWidth = total(layout.margin.wide, layout["main-min"].wide)
+
+/**
+ * The width a row needs for its three columns side by side. A row between the two widths,
+ * on a screen wider than a phone, puts its aside under the main column (base.css).
+ */
+export const threeColumnsWidth = total(twoColumnsWidth, layout["aside-min"].wide)
+
 export const control = {
   min: "44px",
   radius: "2px",

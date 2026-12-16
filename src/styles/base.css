@@ -71,9 +71,11 @@ code,
   padding: 0 var(--layout-page-pad);
 }
 
+/* Each row is a container, so a rule can respond to the width its own columns wrap in. */
 .row {
   display: flex;
   flex-wrap: wrap;
+  container: row / inline-size;
 }
 
 .row.section {
@@ -98,6 +100,7 @@ code,
 
 .col-aside {
   flex: 1 1 var(--layout-aside-min);
+  min-width: 0;
   box-sizing: border-box;
   padding: var(--space-5) 0;
   font-size: var(--text-aside);
@@ -149,5 +152,31 @@ code,
   :root .row > .col-margin:not(:empty) + .col-main,
   :root .row > .col-main + .col-aside:not(:empty) {
     padding-top: 0;
+  }
+}
+
+/* Wider than a phone, a row with room for its margin and main column side by side
+   (layout-two) but not its aside (layout-three) wraps the aside onto a line of its own. The
+   aside then goes under the text it follows: indented past the margin, behind its own
+   stretch of the ruled line so the line runs on, its text set to the main column's measure,
+   and without the top padding that levels the columns side by side, as at phone width. A
+   baseline row already draws the line along its whole height, so there the aside's own
+   stretch is transparent, keeping its width so the text stays level, as the main column's
+   does. The widths are layout-phone's, layout-two's and layout-three's, as tokens-css.ts
+   writes them; make tokens:check holds them together. */
+@media not all and (max-width: 42.5em) {
+  @container row (39.375rem <= width < 51.875rem) {
+    :root .row > .col-aside:not(:empty) {
+      flex-basis: calc(100% - var(--layout-margin));
+      margin-left: var(--layout-margin);
+      border-left: var(--layout-line) solid var(--color-margin);
+      padding-top: 0;
+      padding-right: var(--layout-main-pad);
+      padding-left: var(--layout-main-pad);
+    }
+
+    :root .row.baseline > .col-aside:not(:empty) {
+      border-left-color: transparent;
+    }
   }
 }

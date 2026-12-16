@@ -175,6 +175,12 @@ exempt. When a pair fails, change the color, never the minimum.
 - At phone width the margin moves above the main column, the margin line goes, and asides
   follow the content. A label then sits just above what it labels, and an aside just below
   the text it follows: the space that levels the columns side by side goes.
+- A row with room for its margin and main column side by side (`layout-two`) but not its
+  aside (`layout-three`), on a screen wider than a phone, puts the aside under the text it
+  follows. Its text lines up with the main column's at both edges, the margin line runs on
+  beside it as a single line, and the space that levels the columns side by side goes, as at
+  phone width. Each row measures its own width, so this happens exactly where its aside would
+  otherwise wrap, however long a word in the aside.
 - The header holds the name and the navigation, the same on every page: Now, Writing,
   Projects, Work. Now leads to the Current work page and Projects to its section of the home
   page; each appears once it has something to show. The current page's link is in `accent`.
@@ -193,6 +199,9 @@ exempt. When a pair fails, change the color, never the minimum.
   index. It is never indexed, and the counter still counts it, under the address asked for.
 
 The layout tokens. Where a token has a phone value, it applies at or below `layout-phone`.
+The site never sets the root font size: a row's widths, `layout-two` and `layout-three`, are
+measured in rem, and `layout-phone` in em, and the two agree only while the root's size is
+the reader's own.
 
 | Token                 | Wide     | Phone  | Use                                                |
 | --------------------- | -------- | ------ | -------------------------------------------------- |
@@ -207,6 +216,8 @@ The layout tokens. Where a token has a phone value, it applies at or below `layo
 | `layout-aside-min`    | `200px`  |        | The aside's narrowest width                        |
 | `layout-hairline`     | `1px`    |        | Hairlines between rows, and borders                |
 | `layout-phone`        | `680px`  |        | At or below this width, the phone values apply     |
+| `layout-two`          | `630px`  |        | Width for a row's margin and main, side by side    |
+| `layout-three`        | `830px`  |        | Width for a row's three columns, side by side      |
 
 Spacing, controls and motion:
 

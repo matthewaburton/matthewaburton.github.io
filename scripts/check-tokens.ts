@@ -1,12 +1,17 @@
 // make tokens:check: the design tokens are the only colors in the site, every token is
 // used, every custom property a component reads exists, docs/design.md's tables agree
-// with the tokens file, and a rule for phone width uses the phone width. See
-// src/styles/tokens.ts.
+// with the tokens file, and a rule for a width uses the phone width or the width a row's
+// columns need. See src/styles/tokens.ts.
 
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { phoneMedia, tokens } from "../src/styles/tokens-css.ts"
+import {
+  narrowRowContainer,
+  phoneMedia,
+  tokens,
+  widerThanPhoneMedia,
+} from "../src/styles/tokens-css.ts"
 
 process.chdir(join(import.meta.dirname, ".."))
 
@@ -106,15 +111,25 @@ for (const token of all) {
   if (count > 1) problems.push(`${DESIGN}: \`${token.doc}\` has ${count} table rows`)
 }
 
-// 4. A media query on the page's width is layout-phone's, as tokens-css.ts writes it, so a
-// rule that changes at phone width can't drift from the phone values.
+// 4. A media query on the page's width is layout-phone's, or its opposite, and a container
+// query on a row's width, or its inline size, is layout-two's and layout-three's, as
+// tokens-css.ts writes them, so a rule that changes at any of these widths can't drift from the
+// tokens.
+const MEDIA = [phoneMedia, widerThanPhoneMedia]
 for (const file of files) {
   if (file === GENERATOR) continue
   const text = readFileSync(file, "utf8")
   for (const match of text.matchAll(/@media\s*([^{]*?)\s*\{/g)) {
-    if (/width/.test(match[1]!) && match[1] !== phoneMedia) {
+    if (/width/.test(match[1]!) && !MEDIA.includes(match[1]!)) {
       problems.push(
-        `${file}:${lineOf(text, match.index)}: @media ${match[1]} isn't layout-phone's ${phoneMedia}`,
+        `${file}:${lineOf(text, match.index)}: @media ${match[1]} is neither layout-phone's ${phoneMedia} nor ${widerThanPhoneMedia}`,
+      )
+    }
+  }
+  for (const match of text.matchAll(/@container\s*([^{]*?)\s*\{/g)) {
+    if (/width|inline-size/.test(match[1]!) && match[1] !== narrowRowContainer) {
+      problems.push(
+        `${file}:${lineOf(text, match.index)}: @container ${match[1]} isn't layout-two's and layout-three's ${narrowRowContainer}`,
       )
     }
   }
@@ -126,5 +141,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  `tokens:check: ${all.length} tokens, each used, the design tables match, and phone rules use the phone width`,
+  `tokens:check: ${all.length} tokens, each used, the design tables match, and width rules use the phone and column widths`,
 )
