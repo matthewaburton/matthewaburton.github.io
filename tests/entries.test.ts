@@ -212,6 +212,46 @@ test("a published number can't be reused", () => {
   ])
 })
 
+test("only a note may carry a pending revision", () => {
+  assert.equal(entrySchema.safeParse({ ...note, revised: "Adds a trial." }).success, true)
+  assert.equal(entrySchema.safeParse({ ...note, revised: "" }).success, false)
+  const { reason: _, ...lab } = { ...note, kind: "lab" }
+  assert.equal(entrySchema.safeParse({ ...lab, revised: "Adds a trial." }).success, false)
+  assert.equal(entrySchema.safeParse({ ...project, revised: "Adds a trial." }).success, false)
+})
+
+test("a revision is for a published note that isn't withdrawn", () => {
+  const revised = (extra: Partial<Entry> = {}) =>
+    entry("one", 1, {
+      kind: "note",
+      confidence: "open",
+      reason: "A reason.",
+      revised: "Adds a trial.",
+      ...extra,
+    } as Partial<Entry>)
+  const recorded = (extra = {}): Published => ({
+    releases: [...RELEASE, { version: "1.1.0", at: "2026-02-15T12:00:00Z" }],
+    entries: [{ number: 1, id: "one", published: "1.0.0", ...extra }],
+    addresses: [],
+  })
+  assert.deepEqual(checkEntries([revised()], recorded()), [])
+  assert.deepEqual(checkEntries([revised()], nothing), [
+    "one carries revised, and only a published note is revised; a note being published needs none",
+  ])
+  assert.deepEqual(checkEntries([revised({ withdrawn: "Why." })], recorded()), [
+    "one carries revised, and a withdrawn entry isn't revised",
+  ])
+  assert.deepEqual(
+    checkEntries([revised({ withdrawn: "Why." })], recorded({ withdrawn: "1.1.0" })),
+    ["one carries revised, and a withdrawn entry isn't revised"],
+  )
+  // Withdrawn in the record, with the sentence gone from its file: both are refused.
+  assert.deepEqual(checkEntries([revised()], recorded({ withdrawn: "1.1.0" })), [
+    "one carries revised, and a withdrawn entry isn't revised",
+    "one was withdrawn in 1.1.0, and a withdrawn entry stays withdrawn; keep its withdrawn sentence",
+  ])
+})
+
 test("an entry the record holds as withdrawn stays withdrawn", () => {
   const published: Published = {
     releases: [...RELEASE, { version: "1.1.0", at: "2026-02-15T12:00:00Z" }],

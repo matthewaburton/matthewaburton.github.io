@@ -74,6 +74,8 @@ export interface BuiltEntry {
   /** Notes and lab entries. */
   confidence?: Word
   withdrawn: boolean
+  /** A note's pending revision, as its front matter gives it. */
+  revised?: string
 }
 export interface Built {
   entries: BuiltEntry[]
@@ -255,10 +257,15 @@ export function missingAddresses(
   })
 }
 
-/** A release to stamp into the record: its version, and the moment it was prepared. */
+/**
+ * A release to stamp into the record: its version, the moment it was prepared, and the
+ * revisions an earlier run of the same release recorded, by entry number. That run removed
+ * their sentences from the entries, so a rerun carries them over.
+ */
 export interface Stamp {
   version: string
   at: string
+  carried?: ReadonlyMap<number, string>
 }
 
 /** An entry as the record writes it, its fields always in the same order. */
@@ -298,14 +305,16 @@ function kindProblems(known: Recorded, b: BuiltEntry): string[] {
 /**
  * The record with a release stamped into it, from `base`, the record before the release,
  * and what the build has. It records the release at its moment; each entry and address
- * the build adds, published at the release; each changed confidence word; and each new
- * withdrawal. Nothing is removed. `recorded` lists what the release recorded besides
- * itself, one line each; `problems`, what the build has that no release can record.
+ * the build adds, published at the release; each note's pending revision, or the one an
+ * earlier run carried, which a pending one replaces; each changed confidence word; and
+ * each new withdrawal. Nothing is removed. `recorded` lists what the release recorded
+ * besides itself, one line each; `problems`, what the build has that no release can
+ * record.
  */
 export function stamp(
   base: Published,
   built: Built,
-  { version, at }: Stamp,
+  { version, at, carried = new Map<number, string>() }: Stamp,
 ): { record: Published; recorded: string[]; problems: string[] } {
   const recorded: string[] = []
   const problems: string[] = []
@@ -332,6 +341,15 @@ export function stamp(
     }
     problems.push(...kindProblems(known, b))
     const current = entries.find(e => e.number === b.number)!
+    // A withdrawn entry is never revised, so a revision carried to one is dropped.
+    const revision = b.revised ?? (b.withdrawn ? undefined : carried.get(b.number))
+    if (revision !== undefined) {
+      recorded.push(`${name}, revised: ${revision}`)
+      current.revisions = [
+        ...(known.revisions ?? []).filter(r => r.version !== version),
+        { version, text: revision },
+      ]
+    }
     if (b.confidence && latestWord(known) !== b.confidence) {
       recorded.push(`${name}, its confidence word: ${b.confidence}`)
       current.confidence = [...(known.confidence ?? []), { version, word: b.confidence }]

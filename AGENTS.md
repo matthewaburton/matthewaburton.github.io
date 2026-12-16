@@ -151,8 +151,8 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   documentation lives; and `install`, the places it is installed from, each a `name` and a
   `url`. Every address is `https://`, and only projects take these. They link the project's
   own places: not pages others generate about it, and not what its repository already leads
-  to. `cites` and `withdrawn` are described below, and `draft` under "Drafts". The schema
-  refuses any other key, and a confidence word on a project.
+  to. `cites`, `withdrawn` and `revised` are described below, and `draft` under "Drafts".
+  The schema refuses any other key, and a confidence word on a project.
 - Front matter is written with plain `'`, `"`, `--` and `...`, as the text is. Pages set
   them as typographic marks, by the Markdown's rules (`src/lib/typography.ts`).
 - The file name is the address: `src/content/entries/critical-rhino.md` is
@@ -189,6 +189,12 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   stops resolving, or a withdrawn entry is no longer withdrawn.
 - Confidence is one of _settled_, _holding_ or _open_, on notes and lab entries only.
   Changing one is a minor release, and the notes say why.
+- A published note that changes in substance gets `revised`: one sentence saying what
+  changed. It is pending until the release moves it into the record, at that release, and
+  removes it from the note; the note then shows it in its history. A revision is a minor
+  release. A correction is not a revision and records nothing: a typo, punctuation, a link
+  fixed or brought up to date. The build refuses `revised` on a note the record doesn't
+  hold, since a note being published needs none, and on a withdrawn one.
 
 ## Drafts
 
@@ -383,10 +389,14 @@ To release:
    version is the next patch, minor or major release after the last (after 1.2.1: 1.2.2,
    1.3.0 or 2.0.0), and a patch version is refused when the release would record anything
    but itself. It sets `VERSION`, builds the site, and stamps the record with the moment it
-   runs, in UTC: the release, each new entry and address, each changed confidence word and
-   each new withdrawal. Then it runs `make check` and commits `Release 1.3.0`. If anything
-   fails, or it is stopped, it puts back every file it changed, and the refusal says what
-   to do next.
+   runs, in UTC: the release, each new entry and address, each note's `revised` sentence,
+   which it then removes from the note, each changed confidence word and each new
+   withdrawal. Then it runs `make check` and commits `Release 1.3.0`. If anything fails, or
+   it is stopped, it puts back every file it changed, and the refusal says what to do next.
+   Last, it lists each published note whose text changed since the last tag without a
+   `revised` sentence: a judgment, since a correction records nothing, so it never refuses.
+   If one is a revision after all, add the sentence to the note, amend it into the release
+   commit, and run it again.
 2. Write the release notes for readers in `notes.md`, which git ignores: what's new, what
    changed, and any confidence changes with their reasons.
 3. Run `make release VERSION=1.3.0 NOTES=notes.md`. It refuses an uncommitted change or
@@ -403,11 +413,11 @@ one. A release prepared and not tagged is tagged, or dropped, before the next is
 
 To redo a release before it is pushed, run `make release:prepare` again with the same
 version while its release commit is `HEAD`. It replaces the commit, starting from the record
-at the commit before it, and stamps the release afresh, with a new time. A fix found after
-the release commit goes before it; the command says how to drop the commit and keep what
-follows. Whether the commit was pushed is asked of origin itself. Once it is on origin, it
-is never replaced: tag it as it is with `make release`, or fix it forward with the next
-release.
+at the commit before it and keeping the revisions the commit moved out of their notes, and
+stamps the release afresh, with a new time. A fix found after the release commit goes before
+it; the command says how to drop the commit and keep what follows. Whether the commit was
+pushed is asked of origin itself. Once it is on origin, it is never replaced: tag it as it
+is with `make release`, or fix it forward with the next release.
 
 The release workflow runs `make check` again, then refuses a tag that isn't annotated,
 doesn't match `VERSION` or isn't on the release commit, notes that fail the checks, and a

@@ -127,6 +127,33 @@ export function withoutMarker(name: string, text: string): string {
   return published
 }
 
+/**
+ * The text without some keys of its front matter, each with the lines its value continues
+ * on: indented lines, and blank lines between them, as a folded or quoted value runs on.
+ * Every other byte stays as written. make release:prepare checks the result reads as the
+ * text did without the keys, so a value written another way is refused, never misread.
+ */
+export function withoutKeys(text: string, keys: string[]): string {
+  const front = FRONT.exec(text)
+  if (!front) return text
+  const key = new RegExp(`^(?:${keys.join("|")})[ \t]*:`)
+  const lines = front[1]!.split("\n")
+  const kept: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    if (!key.test(lines[i]!)) {
+      kept.push(lines[i]!)
+      continue
+    }
+    let end = i + 1
+    for (let j = i + 1; j < lines.length; j++) {
+      if (/^[ \t]/.test(lines[j]!)) end = j + 1
+      else if (lines[j]!.trim() !== "") break
+    }
+    i = end - 1
+  }
+  return `---\n${kept.join("\n")}\n---${front[2]}${text.slice(front[0].length)}`
+}
+
 export const hasPlaceholder = (text: string): boolean => PLACEHOLDERS.test(text)
 
 /** A file name from a title: lowercase words joined by hyphens, apostrophes dropped. */

@@ -506,3 +506,179 @@ test("an interruption puts every file back", async () => {
   assert.deepEqual(s.record(), START)
   s.done()
 })
+
+// Revisions
+
+test("a revision moves into the record and leaves its note, every other byte kept", () => {
+  const s = site()
+  const revisedNote = entry("note", 2, ["revised: Adds a second trial."]).replace(
+    "Text.",
+    "Text, with a second trial.",
+  )
+  s.commit("Revise two", { [`${ENTRIES}/two.md`]: revisedNote })
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  assert.match(run.out, /entry 2 \(two\), revised: Adds a second trial\./)
+  assert.deepEqual(s.record().entries[1]!.revisions, [
+    { version: "1.1.0", text: "Adds a second trial." },
+  ])
+  assert.equal(
+    s.read(`${ENTRIES}/two.md`),
+    entry("note", 2).replace("Text.", "Text, with a second trial."),
+  )
+  assert.match(run.out, /no published note changed since v1\.0\.0 without a revision\n$/)
+  assert.ok(s.clean())
+  s.done()
+})
+
+test("a revision folded over lines, a blank one among them, leaves its note whole", () => {
+  const s = site()
+  s.commit("Revise two", {
+    [`${ENTRIES}/two.md`]: entry("note", 2, [
+      "revised: >-",
+      "  Adds the results",
+      "",
+      "  of a second trial.",
+    ]),
+  })
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  assert.deepEqual(s.record().entries[1]!.revisions, [
+    { version: "1.1.0", text: "Adds the results\nof a second trial." },
+  ])
+  // Nothing of it is left to run on into the reason above it.
+  assert.equal(s.read(`${ENTRIES}/two.md`), entry("note", 2))
+  s.done()
+})
+
+test("a revised it can't remove cleanly is refused before anything is written", () => {
+  const cases: [string, string][] = [
+    ["a quoted key", entry("note", 2, ['"revised": Adds a trial.'])],
+    ["CRLF line endings", entry("note", 2, ["revised: Adds a trial."]).replaceAll("\n", "\r\n")],
+    ["a value on unindented lines", entry("note", 2, ["revised:", "- Adds a trial."])],
+  ]
+  for (const [what, text] of cases) {
+    const s = site()
+    s.commit(`Revise two, with ${what}`, { [`${ENTRIES}/two.md`]: text })
+    const run = s.prepare("1.1.0")
+    assert.equal(run.status, 1, what)
+    assert.match(
+      run.err,
+      /src\/content\/entries\/two\.md: its revised can't be removed leaving the rest as it was; write it as a line of its own/,
+      what,
+    )
+    assert.doesNotMatch(run.err, /every file it changed/, `${what}: nothing was written`)
+    untouched(s)
+    assert.equal(s.read(`${ENTRIES}/two.md`), text)
+    s.done()
+  }
+})
+
+test("a patch release with a revision is refused, and the revision stays", () => {
+  const s = site()
+  s.commit("Revise two", { [`${ENTRIES}/two.md`]: entry("note", 2, ["revised: Adds a trial."]) })
+  const run = s.prepare("1.0.1")
+  assert.equal(run.status, 1)
+  assert.match(run.err, /entry 2 \(two\), revised: Adds a trial\./)
+  assert.match(s.read(`${ENTRIES}/two.md`), /^revised: Adds a trial\.$/m)
+  untouched(s)
+  s.done()
+})
+
+test("a failed check puts the revision back in its note", () => {
+  const s = site()
+  const note = entry("note", 2, ["revised: Adds a trial."])
+  s.commit("Revise two", { [`${ENTRIES}/two.md`]: note })
+  assert.equal(s.prepare("1.1.0", { STUB_CHECK: "fail" }).status, 1)
+  assert.equal(s.read(`${ENTRIES}/two.md`), note)
+  assert.deepEqual(s.record(), START)
+  untouched(s)
+  s.done()
+})
+
+test("a rerun keeps the revision the release commit moved out of its note", () => {
+  const s = site()
+  s.commit("Revise two", { [`${ENTRIES}/two.md`]: entry("note", 2, ["revised: Adds a trial."]) })
+  assert.equal(s.prepare("1.1.0").status, 0)
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  assert.deepEqual(s.record().entries[1]!.revisions, [{ version: "1.1.0", text: "Adds a trial." }])
+  assert.match(run.out, /no published note changed since v1\.0\.0 without a revision/)
+  s.done()
+})
+
+test("a note changed without a revision is listed; amended in, as the list says, it is taken", () => {
+  const s = site()
+  const changed = entry("note", 2).replace("Text.", "Text, changed.")
+  s.commit("Change two", { [`${ENTRIES}/two.md`]: changed })
+  const first = s.prepare("1.1.0")
+  assert.equal(first.status, 0, first.err)
+  assert.match(
+    first.out,
+    /these published notes changed since v1\.0\.0 without a revision:\n {2}2 \(two\)\nA correction \(a typo, punctuation, a link\) records nothing\./,
+  )
+  assert.ok(first.out.trimEnd().endsWith("VERSION=1.1.0 again."), first.out)
+  assert.equal(s.subjects()[0], "Release 1.1.0")
+
+  // The advice, followed: the sentence added, amended in, and the release prepared again.
+  s.write(
+    `${ENTRIES}/two.md`,
+    changed.replace("---\n\nText", "revised: Adds a trial.\n---\n\nText"),
+  )
+  const amend = /amend it into the release commit with (git commit --amend --no-edit --all)/.exec(
+    first.out,
+  )
+  assert.ok(amend)
+  s.git(...amend[1]!.split(" ").slice(1))
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  assert.deepEqual(s.record().entries[1]!.revisions, [{ version: "1.1.0", text: "Adds a trial." }])
+  assert.equal(s.read(`${ENTRIES}/two.md`), changed)
+  assert.match(run.out, /no published note changed since v1\.0\.0 without a revision/)
+  assert.deepEqual(s.subjects().slice(0, 2), ["Release 1.1.0", "Change two"])
+
+  // A new sentence amended in replaces the one the release commit moved.
+  s.write(
+    `${ENTRIES}/two.md`,
+    changed.replace("---\n\nText", "revised: Adds two trials.\n---\n\nText"),
+  )
+  s.git("commit", "-q", "--amend", "--no-edit", "--all")
+  assert.equal(s.prepare("1.1.0").status, 0)
+  assert.deepEqual(s.record().entries[1]!.revisions, [
+    { version: "1.1.0", text: "Adds two trials." },
+  ])
+  s.done()
+})
+
+test("a revision carried to a note withdrawn since is dropped", () => {
+  const s = site()
+  s.commit("Revise two", { [`${ENTRIES}/two.md`]: entry("note", 2, ["revised: Adds a trial."]) })
+  assert.equal(s.prepare("1.1.0").status, 0)
+  s.write(`${ENTRIES}/two.md`, entry("note", 2, ["withdrawn: Why."]))
+  s.git("commit", "-q", "--amend", "--no-edit", "--all")
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  assert.deepEqual(s.record().entries[1], { ...START.entries[1], withdrawn: "1.1.0" })
+  s.done()
+})
+
+test("the list leaves out projects, withdrawn notes, and what the record holds", () => {
+  const s = site()
+  s.commit("Change one, withdraw two, and change its text", {
+    [`${ENTRIES}/one.md`]: entry("project", 1).replace("Text.", "Text, changed."),
+    [`${ENTRIES}/two.md`]: entry("note", 2, ["withdrawn: Why."]).replace("Text.", "Gone."),
+  })
+  const run = s.prepare("1.1.0")
+  assert.equal(run.status, 0, run.err)
+  assert.match(run.out, /no published note changed since v1\.0\.0 without a revision/)
+  s.done()
+
+  const t = site()
+  t.commit("Settle two", {
+    [`${ENTRIES}/two.md`]: entry("note", 2).replace("confidence: holding", "confidence: settled"),
+  })
+  const settled = t.prepare("1.1.0")
+  assert.equal(settled.status, 0, settled.err)
+  assert.match(settled.out, /no published note changed since v1\.0\.0 without a revision/)
+  t.done()
+})

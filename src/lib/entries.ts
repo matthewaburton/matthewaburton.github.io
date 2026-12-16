@@ -38,6 +38,8 @@ const https = (what: string) =>
 // Strict objects refuse unknown keys, so a misspelt field fails instead of vanishing.
 // Notes and lab entries carry a confidence word; projects don't, and refuse one. A note
 // gives one sentence of reason for its word, shown atop its page; a lab entry has no page.
+// A published note may carry a pending revision, one sentence saying what changed, which
+// the release moves into the record (src/lib/record.ts).
 // A project links to its public repository and, where they exist, to its own site, its
 // documentation and the places it is installed from, each named. Only projects take links.
 export const entrySchema = z.discriminatedUnion("kind", [
@@ -45,6 +47,7 @@ export const entrySchema = z.discriminatedUnion("kind", [
     kind: z.literal("note"),
     confidence: z.enum(CONFIDENCE),
     reason: z.string().min(1),
+    revised: z.string().min(1).optional(),
     ...common,
   }),
   z.strictObject({ kind: z.literal("lab"), confidence: z.enum(CONFIDENCE), ...common }),
@@ -141,6 +144,19 @@ export function checkEntries(
       if (!byNumber.has(number)) {
         problems.push(`no entry has number ${number}; published numbers run from 1 without a gap`)
       }
+    }
+  }
+
+  const recorded = new Map(published.entries.map(record => [record.number, record]))
+  for (const entry of entries) {
+    if (entry.kind !== "note" || entry.revised === undefined) continue
+    const record = recorded.get(entry.number)
+    if (!record || record.id !== entry.id) {
+      problems.push(
+        `${entry.id} carries revised, and only a published note is revised; a note being published needs none`,
+      )
+    } else if (entry.withdrawn || record.withdrawn) {
+      problems.push(`${entry.id} carries revised, and a withdrawn entry isn't revised`)
     }
   }
 

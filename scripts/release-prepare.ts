@@ -1,6 +1,9 @@
 // make release:prepare VERSION=x.y.z: prepare a release on main, for make release to tag.
 // It sets VERSION, builds the site, stamps the release into the record (src/lib/record.ts)
-// at the moment it runs, in UTC, runs make check, and commits "Release x.y.z".
+// at the moment it runs, in UTC, moves each note's pending revision (`revised`) into the
+// record, removing it from the note, runs make check, and commits "Release x.y.z". Last,
+// it lists each published note whose text changed since the last tag without a revision,
+// for a judgment: a correction records nothing, so it never refuses.
 //
 // It refuses off main, with anything uncommitted, a version that isn't the next patch,
 // minor or major release after the last, and a patch version when the release would record
@@ -10,15 +13,17 @@
 // release, or leaves the tree as it found it.
 //
 // Run again at the unpushed "Release x.y.z" commit at HEAD, it replaces that commit: it
-// starts from the record at the commit before it and stamps everything afresh, with a new
-// time. Whether a commit was pushed is asked of origin itself, as the pre-push hook asks.
+// starts from the record at the commit before it, carries over the revisions that commit
+// moved out of their notes, and stamps everything afresh, with a new time. Whether a
+// commit was pushed is asked of origin itself, as the pre-push hook asks.
 //
 //   node scripts/release-prepare.ts <x.y.z>
 
 import { spawn, spawnSync } from "node:child_process"
-import { readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
+import { isDeepStrictEqual } from "node:util"
 import {
   checkRecord,
   compareVersions,
@@ -31,10 +36,13 @@ import {
   type Published,
 } from "../src/lib/record.ts"
 import { readBuilt } from "./lib/built.ts"
-import { git, repoRoot } from "./lib/entry-files.ts"
+import { ENTRIES, git, repoRoot, withoutKeys } from "./lib/entry-files.ts"
+import { readFrontMatter } from "./lib/front-matter.ts"
 
 const COMMAND = "release:prepare"
 const RECORD = "src/data/published.json"
+/** The front matter the record holds for a note, so a change to it isn't a change of text. */
+const STAMPED = ["confidence", "revised"]
 
 const version = process.argv[2] ?? ""
 const root = repoRoot()
@@ -161,6 +169,47 @@ function onOrigin(commit: string): boolean {
   return shas.some(sha => git(root, "merge-base", "--is-ancestor", commit, sha).ok)
 }
 
+/**
+ * Each entry file's text without its pending revision, by path, for those that carry one.
+ * Refuses unless the front matter then reads as it did, less `revised`, and the text after
+ * it is unchanged: a value withoutKeys can't safely remove is refused, never misread.
+ */
+function revisionsRemoved(): Map<string, string> {
+  const removed = new Map<string, string>()
+  const problems: string[] = []
+  if (!existsSync(join(root, ENTRIES))) return removed
+  for (const file of readdirSync(join(root, ENTRIES))
+    .filter(f => f.endsWith(".md"))
+    .sort()) {
+    const path = `${ENTRIES}/${file}`
+    const text = readFileSync(join(root, path), "utf8")
+    let before: ReturnType<typeof readFrontMatter>
+    try {
+      before = readFrontMatter(text)
+    } catch {
+      continue // the build refuses front matter it can't read
+    }
+    if (!("revised" in before.data)) continue
+    const without = withoutKeys(text, ["revised"])
+    const { revised: _, ...rest } = before.data
+    let after: ReturnType<typeof readFrontMatter> | undefined
+    try {
+      after = readFrontMatter(without)
+    } catch {
+      after = undefined
+    }
+    if (after && isDeepStrictEqual(after.data, rest) && after.body === before.body) {
+      removed.set(path, without)
+    } else {
+      problems.push(
+        `${path}: its revised can't be removed leaving the rest as it was; write it as a line of its own, revised: <the sentence>, or folded over indented lines after revised: >-, with LF line endings`,
+      )
+    }
+  }
+  if (problems.length > 0) refuse(problems)
+  return removed
+}
+
 /** The next patch, minor and major releases after a version. */
 function nextAfter(v: string): [string, string, string] {
   const [major, minor, patch] = parseVersion(v)!
@@ -256,6 +305,7 @@ async function main() {
   // release commit at HEAD, starting from the record at the commit before it.
   let base = current
   let replace = false
+  const carried = new Map<number, string>()
   if (holds(current, version)) {
     const commit = releaseCommit(version)
     if (!commit) {
@@ -283,8 +333,14 @@ async function main() {
     replace = true
     if (holds(base, version))
       refuse([`the record before ${version}'s release commit already holds it`])
+    // The release commit moved these out of their notes, so only its record holds them.
+    for (const entry of current.entries) {
+      const revision = entry.revisions?.find(r => r.version === version)
+      if (revision) carried.set(entry.number, revision.text)
+    }
   }
 
+  const removals = revisionsRemoved()
   write("VERSION", `${version}\n`)
   console.log(`${COMMAND}: VERSION is ${version}; building the site`)
   if (!(await make("build"))) refuse(["make build failed"])
@@ -298,7 +354,7 @@ async function main() {
     while (Date.now() < latest + 1000) await sleep(latest + 1001 - Date.now())
   }
   const at = new Date().toISOString().replace(/\.\d{3}Z$/, "Z")
-  const { record, recorded, problems } = stamp(base, built, { version, at })
+  const { record, recorded, problems } = stamp(base, built, { version, at, carried })
   if (problems.length > 0) refuse(["the release can't record what the build has:", ...problems])
   if (isPatch(version) && recorded.length > 0) {
     refuse([
@@ -323,6 +379,13 @@ async function main() {
   }
 
   write(RECORD, formatRecord(record))
+  // Each pending revision is in the record now, so it leaves its note.
+  for (const entry of built.entries.filter(e => e.revised !== undefined)) {
+    const path = `${ENTRIES}/${entry.id}.md`
+    const without = removals.get(path)
+    if (without === undefined) refuse([`${path} carries a revision its front matter doesn't hold`])
+    write(path, without)
+  }
   console.log(
     [
       `${COMMAND}: stamped release ${version} at ${at}`,
@@ -357,6 +420,37 @@ async function main() {
     `${COMMAND}: ${replace ? "replaced the release commit with" : "committed"} ${sha}` +
       ` (Release ${version}). Write the release notes in notes.md, then:` +
       ` make release VERSION=${version} NOTES=notes.md`,
+  )
+
+  // Last, for a judgment: each published note whose text changed since the last tag without
+  // a revision at this release. A project isn't revised, nor a withdrawn note.
+  if (lastTag === undefined) return
+  const unmarked = built.entries
+    .filter(e => e.kind === "note" && !e.withdrawn)
+    .filter(e => base.entries.some(r => r.number === e.number))
+    .filter(e => {
+      const revisions = record.entries.find(r => r.number === e.number)?.revisions
+      return !revisions?.some(r => r.version === version)
+    })
+    .filter(e => {
+      const path = `${ENTRIES}/${e.id}.md`
+      const then = git(root, "show", `v${lastTag}:${path}`)
+      if (!then.ok) return false
+      const now = readFileSync(join(root, path), "utf8")
+      return withoutKeys(then.out, STAMPED) !== withoutKeys(now, STAMPED)
+    })
+  if (unmarked.length === 0) {
+    console.log(`${COMMAND}: no published note changed since v${lastTag} without a revision`)
+    return
+  }
+  console.log(
+    [
+      `${COMMAND}: these published notes changed since v${lastTag} without a revision:`,
+      ...unmarked.map(e => `  ${e.number} (${e.id})`),
+      `A correction (a typo, punctuation, a link) records nothing. If a change is a revision,` +
+        ` add a revised sentence to the note, amend it into the release commit with` +
+        ` git commit --amend --no-edit --all, and run make ${COMMAND} VERSION=${version} again.`,
+    ].join("\n"),
   )
 }
 

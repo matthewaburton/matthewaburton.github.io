@@ -469,3 +469,52 @@ test("an earlier record's releases and histories must all be held, and may only 
     "entry 3 (a-lab), withdrawn at 1.1.0",
   ])
 })
+
+test("a pending revision is recorded at the release", () => {
+  const built = builtFrom()
+  built.entries[1] = { ...built.entries[1]!, revised: "Adds a second trial." }
+  const { record, recorded } = stamp(sample(), built, { version: "1.2.0", at })
+  assert.deepEqual(recorded, ["entry 2 (a-note), revised: Adds a second trial."])
+  assert.deepEqual(record.entries[1]!.revisions, [
+    { version: "1.2.0", text: "Adds a second trial." },
+  ])
+  assert.deepEqual(Object.keys(record.entries[1]!), [
+    "number",
+    "id",
+    "published",
+    "confidence",
+    "revisions",
+  ])
+  assert.deepEqual(checkRecord(record), [])
+})
+
+test("a rerun carries over the revision an earlier run moved, and a pending one replaces it", () => {
+  const base = sample()
+  base.entries[1] = {
+    ...base.entries[1]!,
+    revisions: [{ version: "1.1.0", text: "An earlier revision." }],
+  }
+  const carried = new Map([[2, "Adds a second trial."]])
+  const kept = stamp(base, builtFrom(), { version: "1.2.0", at, carried })
+  assert.deepEqual(kept.record.entries[1]!.revisions, [
+    { version: "1.1.0", text: "An earlier revision." },
+    { version: "1.2.0", text: "Adds a second trial." },
+  ])
+  const built = builtFrom()
+  built.entries[1] = { ...built.entries[1]!, revised: "Adds a third trial." }
+  const replaced = stamp(base, built, { version: "1.2.0", at, carried })
+  assert.deepEqual(replaced.record.entries[1]!.revisions, [
+    { version: "1.1.0", text: "An earlier revision." },
+    { version: "1.2.0", text: "Adds a third trial." },
+  ])
+})
+
+test("a revision carried to an entry withdrawn since is dropped", () => {
+  const built = builtFrom()
+  built.entries[1] = { ...built.entries[1]!, withdrawn: true }
+  const carried = new Map([[2, "Adds a second trial."]])
+  const { record, recorded } = stamp(sample(), built, { version: "1.2.0", at, carried })
+  assert.deepEqual(recorded, ["entry 2 (a-note), withdrawn"])
+  assert.equal(record.entries[1]!.revisions, undefined)
+  assert.deepEqual(checkRecord(record), [])
+})

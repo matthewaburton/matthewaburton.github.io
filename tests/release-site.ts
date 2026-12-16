@@ -20,15 +20,20 @@ const STUB_MAKE = String.raw`#!/usr/bin/env node
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 const target = process.argv[2]
-// A front matter field, a plain value or one folded over indented lines.
+// A front matter field, a plain value or one folded over indented lines, where a blank
+// line between them is a line break, as YAML folds it.
 function field(lines, key) {
   const i = lines.findIndex(line => line.startsWith(key + ":"))
   if (i < 0) return undefined
   const value = lines[i].slice(key.length + 1).trim()
   if (value !== ">-") return value
   const folded = []
-  for (let j = i + 1; j < lines.length && /^[ \t]/.test(lines[j]); j++) folded.push(lines[j].trim())
-  return folded.join(" ")
+  for (let j = i + 1; j < lines.length; j++) {
+    if (/^[ \t]/.test(lines[j])) folded.push(lines[j].trim())
+    else if (lines[j] === "" && /^[ \t]/.test(lines.slice(j).find(l => l !== "") ?? "")) folded.push("\n")
+    else break
+  }
+  return folded.join(" ").replaceAll(" \n ", "\n")
 }
 function build() {
   const dir = "src/content/entries"
@@ -38,6 +43,7 @@ function build() {
     const entry = { number: Number(field(lines, "number")), id: file.slice(0, -3), kind: field(lines, "kind") }
     if (field(lines, "confidence")) entry.confidence = field(lines, "confidence")
     entry.withdrawn = field(lines, "withdrawn") !== undefined
+    if (field(lines, "revised") !== undefined) entry.revised = field(lines, "revised")
     return entry
   }).sort((a, b) => a.number - b.number)
   mkdirSync("build", { recursive: true })

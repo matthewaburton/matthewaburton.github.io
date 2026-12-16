@@ -5,6 +5,7 @@ title: A note that states a rule
 summary: The italic summary under a title says what the note argues.
 confidence: settled
 reason: The fixtures are built and checked on every run of the tests.
+revised: A pending revision, which the next release moves into the record.
 connects: [1, 3, 5]
 ---
 

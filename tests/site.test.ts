@@ -70,7 +70,14 @@ test("the build lists every entry it loaded, field by field, for the release com
   )
   assert.deepEqual(list, [
     { number: 1, id: "a-project", kind: "project", withdrawn: false },
-    { number: 2, id: "a-note", kind: "note", confidence: "settled", withdrawn: false },
+    {
+      number: 2,
+      id: "a-note",
+      kind: "note",
+      confidence: "settled",
+      withdrawn: false,
+      revised: "A pending revision, which the next release moves into the record.",
+    },
     { number: 3, id: "a-lab-entry", kind: "lab", confidence: "open", withdrawn: false },
     { number: 4, id: "a-withdrawn-note", kind: "note", confidence: "holding", withdrawn: true },
     { number: 5, id: "a-note-under-test", kind: "note", confidence: "holding", withdrawn: false },

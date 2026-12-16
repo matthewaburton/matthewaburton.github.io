@@ -8,9 +8,9 @@
 //
 // The loader also checks the record of what has been published (src/lib/record.ts), and
 // every build writes the entries it loaded to build/entries.json: each one's number, id,
-// kind, confidence word and whether it is withdrawn, for make release:prepare and make
-// release (scripts/release-prepare.ts and scripts/release.ts), which compare them with the
-// record.
+// kind, confidence word, whether it is withdrawn and any pending revision, for make
+// release:prepare and make release (scripts/release-prepare.ts and scripts/release.ts),
+// which compare them with the record.
 //
 // Drafts, and gaps in the numbers, build only on the drafts branch and never in CI
 // (src/lib/drafts.ts).
@@ -59,6 +59,7 @@ function writeList(root: URL, entries: Entry[]) {
       kind: entry.kind,
       ...("confidence" in entry && { confidence: entry.confidence }),
       withdrawn: entry.withdrawn !== undefined,
+      ...(entry.kind === "note" && entry.revised !== undefined && { revised: entry.revised }),
     }))
     .sort((a, b) => a.number - b.number)
   writeFileSync(new URL("entries.json", dir), `${JSON.stringify(list, null, 2)}\n`)
