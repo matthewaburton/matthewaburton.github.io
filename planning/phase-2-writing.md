@@ -42,9 +42,11 @@ the commands that carry a note from draft to release.
 - On `drafts`, `make dev` shows the site with every draft in it, and the checks run as
   usual.
 - Edits to published entries, to current work and to the opening happen on `main`, never
-  on `drafts`. So rebasing `drafts` onto `main` after each release doesn't conflict, and
-  nothing on `main` ever names a draft. The backup is then force-pushed: its history is
-  never public, so the rule against rewriting pushed history doesn't reach it.
+  on `drafts`, so nothing on `main` ever names a draft.
+- After each release, `main` is merged into `drafts`, and each newly published entry takes
+  `main`'s version, without its marker. A rebase would replay a published draft's commits
+  onto its published copy, and conflict at every release. Nothing on `drafts` is rewritten,
+  so its backup is never force-pushed.
 
 ## Numbers
 
@@ -152,6 +154,8 @@ The author writes why; the release writes when.
   still waiting.
 - `make entry:renumber`: on `drafts`. Moves, swaps or shifts drafts' numbers, and updates
   every `connects` and `[](/N/)` reference to them. It never touches a published number.
+- `make drafts:sync`: on `drafts`. Merges `main` into it after a release, giving each newly
+  published entry `main`'s version, and stops on any other conflict.
 - `make release:prepare VERSION=x.y.z`: sets `VERSION`, stamps the record (publications,
   revisions, withdrawals and confidence words), removes the pending revision sentences,
   lists unmarked changes, runs every check, and commits the release. The release notes and
