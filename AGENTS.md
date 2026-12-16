@@ -194,6 +194,14 @@ Alexander, Sara Ishikawa, Murray Silverstein and colleagues, 1977).
   included: a test that needs a draft writes one to a temporary directory.
 - Edits to published entries, to current work and to the opening are made on `main`, never
   on `drafts`, so nothing on `main` ever names a draft.
+- Drafts never reach the public remote. The `drafts` branch is backed up to a private
+  repository of its own, with its Actions turned off, whose address `drafts.backup` names
+  in the local git configuration; the address stays out of tracked files.
+- The pre-push hook sends a draft only to that address. A file version whose front matter
+  sets a `draft` key, at any path and in any case, quoting or form, is a draft. A push
+  carrying one anywhere else is refused, from any branch or tag, and so is every such push
+  while `drafts.backup` is unset, empty or `origin`'s address. Its other checks run on the
+  backup push too, so a draft is clean before it leaves the machine.
 
 ## The home page
 
@@ -260,8 +268,9 @@ match the lockfile, that the private deny list is present, and that the hooks ar
 The hooks (`scripts/hooks/`) refuse a commit whose staged changes or message hold a term
 from the deny list, and a push that would send one anywhere: a tag message, a commit
 message, any version of a file, a path, or a branch or tag name. The push hook also refuses
-`fixup!`, `squash!` and `amend!` commits. It skips only what the remote already has, so a
-push to a new remote scans the whole history. Never skip the hooks with `--no-verify`.
+`fixup!`, `squash!` and `amend!` commits, and sends a draft only to the backup ("Drafts").
+It skips only what the remote already has, so a push to a new remote scans the whole
+history. Never skip the hooks with `--no-verify`.
 
 - `make check` runs every check; run it before each commit. So far:
   - `make typecheck`: `astro check` in strict mode; a warning fails it.
